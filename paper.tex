@@ -1,0 +1,1510 @@
+\documentclass[11pt,reqno]{amsart}
+\usepackage[margin=0.95in,top=0.85in,bottom=0.95in]{geometry}
+\usepackage{amsmath,amssymb,amsthm,mathtools}
+\usepackage{microtype}
+\emergencystretch=1.8em
+\raggedbottom
+\usepackage{graphicx,float,booktabs,array,enumitem,tikz,xcolor}
+\usetikzlibrary{arrows.meta,positioning,fit,backgrounds}
+\usepackage[hidelinks]{hyperref}
+\definecolor{accent}{RGB}{32,74,135}
+\definecolor{softbg}{RGB}{246,248,252}
+\definecolor{softborder}{RGB}{185,198,220}
+\definecolor{accent2}{RGB}{170,54,42}
+\definecolor{teal}{RGB}{22,110,110}
+\definecolor{plum}{RGB}{120,60,130}
+\author{David Tarkenton}
+\date{}
+\makeatletter
+\let\orig@setauthors\@setauthors
+\def\@setauthors{%
+  \orig@setauthors
+  \par\vspace{5pt}%
+  {\centering\normalfont\normalsize\textit{SharkQuant Research, Rheo Agora LLC}\par}%
+  \vspace{3pt}%
+  {\centering\normalfont\footnotesize December 2026\par}%
+}
+\makeatother
+\hypersetup{
+  pdfauthor={David Tarkenton},
+  pdftitle={Stochastic identification and minimax prediction under partial observation},
+  pdfsubject={Exact finite experiments, first-passage counts, affine restoration, Gaussian boundary faces, horizon information bounds},
+  pdfkeywords={partial observation, minimax prediction, two-point bound, first passage, affine identification, Gaussian boundary face, exponential tilt, information loss, Lean 4}
+}
+\theoremstyle{plain}
+\newtheorem{theorem}{Theorem}[section]
+\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{proposition}[theorem]{Proposition}
+\newtheorem{corollary}[theorem]{Corollary}
+\theoremstyle{definition}
+\newtheorem{definition}{Definition}
+\newtheorem{remark}[theorem]{Remark}
+\newtheorem{example}[theorem]{Example}
+\newcommand{\NPath}{\mathrm{NoisePath}}
+\newcommand{\nAt}{\mathrm{noiseAt}}
+\newcommand{\xP}{\mathrm{xPath}}
+\newcommand{\Hit}{\mathrm{hits}}
+\newcommand{\avg}{\mathrm{avg}}
+\newcommand{\bump}{\mathrm{bump}}
+\newcommand{\chord}{\mathrm{chord}}
+\newcommand{\LM}{\mathrm{LM}}
+\newcommand{\Shape}{\mathrm{Shape}}
+\newcommand{\ener}{\mathrm{energy}}
+\newcommand{\bCov}{\mathrm{blockCov}}
+\newcommand{\pCov}{\mathrm{pathCov}}
+\newcommand{\pShift}{\mathrm{pathShift}}
+\newcommand{\resp}{\mathrm{response}}
+\newcommand{\eProb}{\mathrm{eventProb}}
+\newcommand{\dOrb}{\mathrm{disturbedOrbit}}
+\newcommand{\weight}{\mathrm{w}}
+\newcommand{\ub}{\_\allowbreak{}\allowbreak}
+\newcommand{\sha}[2]{\texttt{#1}\allowbreak\texttt{#2}}
+\tikzset{
+  axis/.style={draw=black!60, line width=0.45pt},
+  barrier/.style={draw=black!70, dashed, line width=0.6pt},
+  level/.style={draw=black!55, dashed, line width=0.55pt},
+  pathL/.style={draw=accent!55, line width=0.38pt},
+  pathH/.style={draw=accent2!60, line width=0.38pt},
+  curve/.style={draw=accent, line width=1.05pt},
+  curveD/.style={draw=black!50, dashed, line width=0.55pt},
+  blk/.style={draw=softborder, fill=softbg, rounded corners=2pt, line width=0.6pt,
+              align=center, font=\scriptsize, inner sep=2pt},
+  arr/.style={->, draw=black!65, line width=0.6pt, >=Stealth},
+  darr/.style={->, draw=accent, line width=0.7pt, >=Stealth, dashed},
+}
+
+\title{\texorpdfstring{Stochastic identification and minimax prediction under partial observation}{Stochastic identification and minimax prediction under partial observation}}
+
+\begin{document}
+
+\begin{abstract}
+A predictor that sees only a record shared by competing regimes cannot separate them from the record alone. On a finite path space the obstruction is exact: for two decidable events with probabilities $p_0,p_1$, every real estimate $f$ obeys $\max\{(f-p_0)^2,(f-p_1)^2\}\ge (p_0-p_1)^2/4$, with equality at the midpoint. In a four-step recursion with uniform binary noise whose baseline coefficient is the same in both regimes, the probability of reaching level $2$ by step $4$ is $0$ at $c=3/4$ and $11/16$ at $c=5/4$, so under the common baseline law the minimax squared error is $(11/32)^2$. Two distinct clean observations determine an arbitrary affine map; one never does. Companion results give Gaussian tilt identities, a sharp boundary-face constant $K(r)$, and finite-horizon information-loss identities. The core statements are verified in Lean~4 with standard axioms; the scope is finite and conditional, with no asymptotic or geometric generality claimed.
+\end{abstract}
+
+\maketitle
+
+\begin{figure}[H]
+\centering
+% Figure 1 (hero): exact trajectory fan and terminal-value threshold.
+\begin{tikzpicture}[x=1cm,y=1cm]
+\tikzset{pathL/.style={draw=accent!60, line width=0.42pt, dash pattern=on 1.5pt off 1.1pt}}
+% ---------- panel (a): exact trajectories ----------
+\begin{scope}[x=1cm,y=1cm]
+\draw[axis,->] (0,-0.65) -- (4.64,-0.65) node[right,font=\scriptsize] {$n$};
+\draw[axis,->] (0,-0.65) -- (0,4.99) node[above,font=\scriptsize] {$x_n$};
+\draw[axis] (0.00,-0.65) -- (0.00,-0.72) node[below,font=\scriptsize] {$0$};
+\draw[axis] (1.08,-0.65) -- (1.08,-0.72) node[below,font=\scriptsize] {$1$};
+\draw[axis] (2.16,-0.65) -- (2.16,-0.72) node[below,font=\scriptsize] {$2$};
+\draw[axis] (3.24,-0.65) -- (3.24,-0.72) node[below,font=\scriptsize] {$3$};
+\draw[axis] (4.32,-0.65) -- (4.32,-0.72) node[below,font=\scriptsize] {$4$};
+\draw[axis] (0,0.00) -- (-0.07,0.00) node[left,font=\scriptsize] {$0$};
+\draw[axis] (0,1.08) -- (-0.07,1.08) node[left,font=\scriptsize] {$1$};
+\draw[axis] (0,2.16) -- (-0.07,2.16) node[left,font=\scriptsize] {$2$};
+\draw[axis] (0,3.24) -- (-0.07,3.24) node[left,font=\scriptsize] {$3$};
+\draw[axis] (0,4.32) -- (-0.07,4.32) node[left,font=\scriptsize] {$4$};
+\draw[barrier] (0,2.16) -- (4.91,2.16);
+\node[font=\scriptsize,anchor=south west] at (0.10,2.24) {level $2$};
+\draw[pathL] (0.00,1.080) -- (1.08,0.540) -- (2.16,0.135) -- (3.24,-0.169) -- (4.32,-0.397);
+\draw[pathL] (0.00,1.080) -- (1.08,0.540) -- (2.16,0.135) -- (3.24,-0.169) -- (4.32,0.143);
+\draw[pathL] (0.00,1.080) -- (1.08,0.540) -- (2.16,0.135) -- (3.24,0.371) -- (4.32,0.008);
+\draw[pathL] (0.00,1.080) -- (1.08,0.540) -- (2.16,0.135) -- (3.24,0.371) -- (4.32,0.548);
+\draw[pathL] (0.00,1.080) -- (1.08,0.540) -- (2.16,0.675) -- (3.24,0.236) -- (4.32,-0.093);
+\draw[pathL] (0.00,1.080) -- (1.08,0.540) -- (2.16,0.675) -- (3.24,0.236) -- (4.32,0.447);
+\draw[pathL] (0.00,1.080) -- (1.08,0.540) -- (2.16,0.675) -- (3.24,0.776) -- (4.32,0.312);
+\draw[pathL] (0.00,1.080) -- (1.08,0.540) -- (2.16,0.675) -- (3.24,0.776) -- (4.32,0.852);
+\draw[pathL] (0.00,1.080) -- (1.08,1.080) -- (2.16,0.540) -- (3.24,0.135) -- (4.32,-0.169);
+\draw[pathL] (0.00,1.080) -- (1.08,1.080) -- (2.16,0.540) -- (3.24,0.135) -- (4.32,0.371);
+\draw[pathL] (0.00,1.080) -- (1.08,1.080) -- (2.16,0.540) -- (3.24,0.675) -- (4.32,0.236);
+\draw[pathL] (0.00,1.080) -- (1.08,1.080) -- (2.16,0.540) -- (3.24,0.675) -- (4.32,0.776);
+\draw[pathL] (0.00,1.080) -- (1.08,1.080) -- (2.16,1.080) -- (3.24,0.540) -- (4.32,0.135);
+\draw[pathL] (0.00,1.080) -- (1.08,1.080) -- (2.16,1.080) -- (3.24,0.540) -- (4.32,0.675);
+\draw[pathL] (0.00,1.080) -- (1.08,1.080) -- (2.16,1.080) -- (3.24,1.080) -- (4.32,0.540);
+\draw[pathL] (0.00,1.080) -- (1.08,1.080) -- (2.16,1.080) -- (3.24,1.080) -- (4.32,1.080);
+\draw[pathH] (0.00,1.080) -- (1.08,1.080) -- (2.16,1.080) -- (3.24,1.080) -- (4.32,1.080);
+\draw[pathH] (0.00,1.080) -- (1.08,1.080) -- (2.16,1.080) -- (3.24,1.080) -- (4.32,1.620);
+\draw[pathH] (0.00,1.080) -- (1.08,1.080) -- (2.16,1.080) -- (3.24,1.620) -- (4.32,1.755);
+\draw[pathH] (0.00,1.080) -- (1.08,1.080) -- (2.16,1.080) -- (3.24,1.620) -- (4.32,2.295);
+\draw[pathH] (0.00,1.080) -- (1.08,1.080) -- (2.16,1.620) -- (3.24,1.755) -- (4.32,1.924);
+\draw[pathH] (0.00,1.080) -- (1.08,1.080) -- (2.16,1.620) -- (3.24,1.755) -- (4.32,2.464);
+\draw[pathH] (0.00,1.080) -- (1.08,1.080) -- (2.16,1.620) -- (3.24,2.295) -- (4.32,2.599);
+\draw[pathH] (0.00,1.080) -- (1.08,1.080) -- (2.16,1.620) -- (3.24,2.295) -- (4.32,3.139);
+\draw[pathH] (0.00,1.080) -- (1.08,1.620) -- (2.16,1.755) -- (3.24,1.924) -- (4.32,2.135);
+\draw[pathH] (0.00,1.080) -- (1.08,1.620) -- (2.16,1.755) -- (3.24,1.924) -- (4.32,2.675);
+\draw[pathH] (0.00,1.080) -- (1.08,1.620) -- (2.16,1.755) -- (3.24,2.464) -- (4.32,2.810);
+\draw[pathH] (0.00,1.080) -- (1.08,1.620) -- (2.16,1.755) -- (3.24,2.464) -- (4.32,3.350);
+\draw[pathH] (0.00,1.080) -- (1.08,1.620) -- (2.16,2.295) -- (3.24,2.599) -- (4.32,2.978);
+\draw[pathH] (0.00,1.080) -- (1.08,1.620) -- (2.16,2.295) -- (3.24,2.599) -- (4.32,3.518);
+\draw[pathH] (0.00,1.080) -- (1.08,1.620) -- (2.16,2.295) -- (3.24,3.139) -- (4.32,3.653);
+\draw[pathH] (0.00,1.080) -- (1.08,1.620) -- (2.16,2.295) -- (3.24,3.139) -- (4.32,4.193);
+\node[font=\scriptsize,text=accent,anchor=north west] at (0.10,4.95) {$c=3/4$: $0$ of $16$ paths hit};
+\node[font=\scriptsize,text=accent2,anchor=north west] at (0.10,4.64) {$c=5/4$: $11$ of $16$ paths hit};
+\node[font=\small,anchor=north] at (2.32,-1.02) {(a)};
+\end{scope}
+% ---------- panel (b): terminal value vs number of + increments ----------
+\begin{scope}[x=1cm,y=1cm,shift={(5.55cm,0cm)}]
+\draw[axis,->] (0,0) -- (4.64,0) node[right,font=\scriptsize] {$k$};
+\draw[axis,->] (0,0) -- (0,4.99) node[above,font=\scriptsize] {$x_4$};
+\draw[axis] (0.00,0) -- (0.00,-0.07) node[below,font=\scriptsize] {$0$};
+\draw[axis] (1.08,0) -- (1.08,-0.07) node[below,font=\scriptsize] {$1$};
+\draw[axis] (2.16,0) -- (2.16,-0.07) node[below,font=\scriptsize] {$2$};
+\draw[axis] (3.24,0) -- (3.24,-0.07) node[below,font=\scriptsize] {$3$};
+\draw[axis] (4.32,0) -- (4.32,-0.07) node[below,font=\scriptsize] {$4$};
+\draw[axis] (0,0.00) -- (-0.07,0.00) node[left,font=\scriptsize] {$0$};
+\draw[axis] (0,1.08) -- (-0.07,1.08) node[left,font=\scriptsize] {$1$};
+\draw[axis] (0,2.16) -- (-0.07,2.16) node[left,font=\scriptsize] {$2$};
+\draw[axis] (0,3.24) -- (-0.07,3.24) node[left,font=\scriptsize] {$3$};
+\draw[axis] (0,4.32) -- (-0.07,4.32) node[left,font=\scriptsize] {$4$};
+\draw[barrier] (0.000,2.16) -- (0.995,2.16);
+\draw[barrier] (1.165,2.16) -- (4.914,2.16);
+\fill[accent2] (0.00,1.080) circle (0.95pt);
+\fill[accent2] (1.08,1.620) circle (0.95pt);
+\fill[accent2] (1.08,1.755) circle (0.95pt);
+\fill[accent2] (2.16,2.295) circle (0.95pt);
+\fill[accent2] (1.08,1.924) circle (0.95pt);
+\fill[accent2] (2.16,2.464) circle (0.95pt);
+\fill[accent2] (2.16,2.599) circle (0.95pt);
+\fill[accent2] (3.24,3.139) circle (0.95pt);
+\fill[accent2] (1.08,2.135) circle (0.95pt);
+\fill[accent2] (2.16,2.675) circle (0.95pt);
+\fill[accent2] (2.16,2.810) circle (0.95pt);
+\fill[accent2] (3.24,3.350) circle (0.95pt);
+\fill[accent2] (2.16,2.978) circle (0.95pt);
+\fill[accent2] (3.24,3.518) circle (0.95pt);
+\fill[accent2] (3.24,3.653) circle (0.95pt);
+\fill[accent2] (4.32,4.193) circle (0.95pt);
+\node[font=\scriptsize,anchor=north] at (2.38,4.95) {$k\ge 2 \iff$ path hits};
+\node[font=\small,anchor=north] at (2.32,-1.02) {(b)};
+% ---------- panel (b) inset: magnified threshold neighbourhood ----------
+\begin{scope}[shift={(0.20cm,2.66cm)}]
+\fill[white] (0,0) rectangle (1.86,1.80);
+\draw[softborder, line width=0.6pt, rounded corners=2pt] (0,0) rectangle (1.86,1.80);
+\draw[axis] (0.16,0.34) -- (1.78,0.34);
+\draw[axis] (0.45,0.34) -- (0.45,0.27);
+\node[font=\tiny,anchor=north,inner sep=0.35pt] at (0.45,0.25) {$1$};
+\draw[axis] (1.50,0.34) -- (1.50,0.27);
+\node[font=\tiny,anchor=north,inner sep=0.35pt] at (1.50,0.25) {$2$};
+\draw[barrier] (0.23,0.723) -- (1.78,0.723);
+\node[font=\tiny,anchor=east,inner sep=0.35pt] at (0.21,0.723) {$2$};
+\fill[accent2] (0.45,0.565) circle (1.1pt);
+\node[font=\tiny,anchor=west] at (0.55,0.565) {$253/128$};
+\fill[accent2] (1.50,1.567) circle (1.1pt);
+\node[font=\tiny,anchor=east] at (1.39,1.567) {$17/8$};
+\end{scope}
+\end{scope}
+\end{tikzpicture}
+\caption{\textbf{The exact four-step model of Theorem~\ref{thm:main}.}
+(a) All $32$ orbits $x_0,\dots,x_4$, drawn from exact rational arithmetic; the $16$ orbits with $c=3/4$ are dashed. They stay at or below $1$ and never reach level $2$; $11$ of the $16$ orbits with $c=5/4$ cross level $2$ (dashed line).
+(b) Terminal values $x_4$ at $c=5/4$ against the number $k$ of positive increments $+1/4$. Exactly the paths with $k\ge 2$ hit. The inset magnifies the threshold neighbourhood at $k=1,2$: the largest non-hitting value $253/128$ lies $3/128$ below the line $x_4=2$, and the smallest hitting value $17/8$ lies above it.}
+\label{fig:hero}
+\end{figure}
+
+\section{Introduction}\label{sec:intro}
+
+\subsection{The problem}
+
+A predictor that sees only a partial record of a hidden trajectory cannot separate regimes that the record does not separate. This paper studies that obstruction in a setting where every quantity can be computed exactly: finite path spaces with the uniform law, squared-error loss for a single real prediction, and two or finitely many competing hypotheses. The guiding questions are how large the worst-case squared error must be, when a hypothesis is identified at all, and what partial observation costs relative to full information.
+
+\subsection{The two-point bound and the main theorem}
+
+Fix a nonempty finite path space $\Omega$ and two decidable events $E_0,E_1\subseteq\Omega$. Under the uniform law on $\Omega$ their probabilities are
+\[
+p_i \;=\; \frac{|\{\omega\in\Omega : E_i(\omega)\}|}{|\Omega|},\qquad i=0,1 .
+\]
+If the record available to the predictor is compatible with both hypotheses, the predictor can only report one real number $f$, and its worst-case squared error is $\max\{(f-p_0)^2,(f-p_1)^2\}$. The identity
+\begin{equation}\label{eq:twopoint}
+(f-p_0)^2+(f-p_1)^2 \;=\; 2\Bigl(f-\frac{p_0+p_1}{2}\Bigr)^2+\frac{(p_1-p_0)^2}{2}
+\end{equation}
+shows that this maximum is at least $(p_0-p_1)^2/4$ for every $f$, with equality exactly at the midpoint $f=(p_0+p_1)/2$, where both errors equal $(p_0-p_1)^2/4$: the square of half the gap between the two event probabilities is the unavoidable squared error. This is the same setting as the two-point method of Le~Cam \cite{LeCam1973}, with a common observation law; see also \cite[Chapter~2]{Tsybakov2009} and \cite[Chapter~2]{IbragimovHas1981}.
+
+The concrete model of the paper is a four-step affine recursion driven by binary noise,
+\begin{equation}\label{eq:recursion}
+x_{n+1} \;=\; c\,x_n+\varepsilon_n,\qquad x_0=1,\qquad
+\varepsilon_n\in\Bigl\{+\frac14,-\frac14\Bigr\},\qquad n=0,1,2,3.
+\end{equation}
+with $\varepsilon_n=0$ for $n\ge4$. Two coefficient regimes are compared, $c=3/4$ and $c=5/4$. Their baseline values coincide: the clean affine responses of Section~\ref{sec:restoration} are $L(t)=\tfrac38+\tfrac14t$ and $H(t)=\tfrac18+\tfrac34t$, and both equal $\tfrac12$ at $t=\tfrac12$. At baseline, then, the two regimes have the same coefficient $c=1/2$ and the same noise law, so any fixed record derived from the baseline trajectory has one common law under both regimes: the predictor cannot read the regime off the record.
+
+The off-policy task is to forecast, at the intervention point $t=3/2$ where the coefficients are $c=3/4$ and $c=5/4$, the probability of the event that the orbit reaches the level $2$ at or before step $4$, inclusive. The event is the future off-policy event, not a hit observed in the baseline record. Its two probabilities are $p_{\mathrm L}=0$ (the low regime never reaches level $2$) and $p_{\mathrm H}=11/16$ (the high regime reaches it on exactly eleven of the sixteen noise paths). The gap is $11/16$; the identity \eqref{eq:twopoint} then gives the sharp pointwise value $(11/32)^2$, and averaging over the common record law gives the same floor for the worst-case expected squared error of any estimator built from the record (Remark~\ref{rem:reading}). Part (a) of Figure~\ref{fig:hero} shows all $32$ exact orbits; part (b) shows that the hit criterion at $c=5/4$ is decided by the number of positive increments.
+
+The formal content of this computation is stated next; its proof is given in Section~\ref{sec:model}. Throughout, $\mathrm{Fin}\,4\to\mathrm{Bool}$ is the type of binary strings of length four, an element $p$ having coordinates $p(0),\dots,p(3)$.
+
+\begin{definition}[Four-step binary-noise model]\label{def:model}
+Let $\NPath := \mathrm{Fin}\,4\to\mathrm{Bool}$, a type of $16$ elements (the binary strings $b_0b_1b_2b_3$). For $p\in\NPath$ and $n\in\mathbb N$ let
+\[
+\nAt(p,n) :=
+\begin{cases}
+\ \ \tfrac14, & n<4,\ p(n)=\mathrm{true},\\[2pt]
+-\tfrac14, & n<4,\ p(n)=\mathrm{false},\\[2pt]
+\ \ 0, & n\ge 4,
+\end{cases}
+\]
+and define $\xP(c,p):\mathbb N\to\mathbb Q$ by $\xP(c,p,0)=1$ and $\xP(c,p,n+1)=c\,\xP(c,p,n)+\nAt(p,n)$. Say that $p$ \emph{hits} $c$ when
+\[
+\Hit(c,p) \;:=\; \bigl(\xP(c,p,1)\ge 2\bigr)\ \vee\ \bigl(\xP(c,p,2)\ge 2\bigr)\
+\vee\ \bigl(\xP(c,p,3)\ge 2\bigr)\ \vee\ \bigl(\xP(c,p,4)\ge 2\bigr),
+\]
+and write $S_c := \{p\in\NPath : \Hit(c,p)\}$ for the set of hitting paths.
+\end{definition}
+
+\begin{theorem}[Main theorem]\label{thm:main}
+With the definitions of Definition~\ref{def:model}:
+\begin{enumerate}[label=(\roman*),leftmargin=*,itemsep=1pt,topsep=2pt]
+\item $|\NPath| = 16$.
+\item $|S_{3/4}| = 0$.
+\item $|S_{5/4}| = 11$.
+\item For every $x\in\mathbb R$: \quad $(11/32)^2 \le \max\{x^2,\ (x-11/16)^2\}$.
+\item $\max\bigl\{(11/32)^2,\ (11/32-11/16)^2\bigr\} = (11/32)^2$.
+\end{enumerate}
+\end{theorem}
+
+Statements \textup{(i)--(iii)} are exact finite facts about the rational orbits; statements \textup{(iv)--(v)} are the two-point inequality \eqref{eq:twopoint} for the probabilities $p_0=0$ and $p_1=11/16$ supplied by \textup{(ii)--(iii)}. Each of the five statements is the literal conclusion of a theorem of the same name in the Lean~4 file \texttt{Challenge.lean} of the project; Section~\ref{sec:verification} records the verification.
+
+\subsection{Results in context}
+
+The paper has five layers, of which Theorem~\ref{thm:main} is the first and most explicit.
+
+\begin{itemize}[leftmargin=*,itemsep=2pt,topsep=3pt]
+\item \textbf{Finite experiments} (Section~\ref{sec:finite}). For arbitrary nonempty finite path spaces, Theorem~\ref{thm:twopoint} restates the two-point bound, Theorem~\ref{thm:general} gives the finite-family form (there exist two hypotheses for which the bound holds as stated; the pair realising the diameter and the resulting diameter bound are human corollaries of the proof, not conjuncts of the formal statement), and Theorem~\ref{thm:horizon} the version for events read after $h$ steps of a deterministic evolution. The sharp value of the constant-estimate minimax risk is recorded in Remark~\ref{rem:exact}, also as a human corollary.
+\item \textbf{Exact first passage} (Section~\ref{sec:model}). Theorem~\ref{thm:main} is proved by an invariant cap at $c=3/4$ and by the closed form $x_4 = 1+\tfrac12\sum_{i=0}^{3}b_i(5/4)^{3-i}$ at $c=5/4$, which classifies hitting paths by the number of positive increments. (That classification is our proof of the count; the formal theorems evaluate the finite filter by kernel arithmetic.) Section~\ref{sec:model} also records the structural library statements: the exact four-step expansion, the injectivity of the terminal state at the baseline coefficient $1/2$, the degeneracy of the first three states, and explicit terminal-state collisions at $c\in\{1,0,-1\}$.
+\item \textbf{Affine orbits and restoration} (Sections~\ref{sec:orbits} and~\ref{sec:restoration}). An affine orbit with $|c|<1$ and bounded forcing ($|e_n|\le d$) is trapped in the computable invariant radius $\max\{|x_0|,(|b|+d)/(1-|c|)\}$; with $|c|>1$, zero forcing ($b=0$, $e\equiv0$) and a nonzero initial state it is unbounded. A constant forcing $b$ can still pin an orbit with $|c|>1$, but only at its fixed point $b/(1-c)$: at $c=5/4$ the forcing $-1/4$ pins the orbit from $1$ at $1$, while the forcing $-1/8$ of the same sign has fixed point $1/2$ and the orbit from $1$ diverges (Remark~\ref{rem:sign}). Sign alone does not decide. Affine response maps are identified by two distinct clean observations, never by one; the V8 baseline value at $1/2$ is common to the two regimes, and the intervention value at $3/2$ separates them ($3/4$ versus $5/4$).
+\item \textbf{Gaussian boundary faces} (Section~\ref{sec:gauss}). For a symmetric matrix $A$ the quadratic tilt changes the exponent $q(A,\mu+tv,z)$ by $t\,S(A,v,z-\mu)-\tfrac{t^2}{2}R_2(A,v)$, which under $R^2=R_2(A,v)=v^{\top}Av$ equals $t\bigl(S(A,v,z-\mu)-\tfrac12 R_2(A,v)\bigr)+\bump(R,t)$: the bump $\bump(R,t)=R^2t(1-t)/2$ is the curvature correction relative to the endpoint chord of the exponent, not a term added to the quadratic one. Log-tilt convexity and the boundary-face scalar inequality follow for the two-sided hypothesis $\Shape(r)$ (continuity, concavity of $f$ on $[0,1]$, convexity of $f-\bump(r,\cdot)$ on $[0,1]$), with sharp constant $K(r)=\int_0^1 e^{r^2t(1-t)/2}\,dt$; the tilt identity supplies only the convexity half. Weighted and mixed-sign face gaps are deduced from the fundamental theorem of calculus.
+\item \textbf{Horizon information} (Section~\ref{sec:horizon}). For a state covariance $Q\succ0$, observation matrix $M$, noise covariance $N\succeq0$ and positive definite $S=MQM^{\top}+N$, the loss of information is the exact two-term deficit $\ener_Q(d)-\ener_S(Md)=e^{\top}Qe+w^{\top}Nw$, a sum of two quadratic forms, nonnegative in the positive-semidefinite setting, zero exactly when $e=0$ and $w^{\top}Nw=0$. For the output path over a finite horizon with state covariance $Q\succ0$ and observation vector $c\ne0$, the path covariance $\pCov(T,A,Q,c)$ is positive definite, so no nonzero linear combination of the outputs is deterministic; the variational energy of the noisy path is at most that of the noiseless stacked response, and that of the noiseless stacked response is at most that of the full state perturbation (Remark~\ref{rem:path-reading}).
+\end{itemize}
+
+\subsection{Relation to the literature}
+
+The two-point inequality is elementary midpoint algebra. We cite Le Cam's two-point method \cite{LeCam1973} as methodological background for testing and separation rather than as the source of the midpoint identity; for two-hypothesis bounds stated in terms of distances between observation laws see \cite[\S\S2.3--2.4]{Tsybakov2009}, and for asymptotic estimation theory \cite{IbragimovHas1981,Wald1950,LeCam1986}. Our finite statements are the exact algebraic form of the method on a finite path space with the counting measure, including the equality cases. The observability of an affine map from two points is the rank-two instance of the observability condition of Kalman \cite{Kalman1960}, in the structural-identifiability tradition of Bellman and \AA str\"om \cite{BellmanAstrom1970}. The affine-orbit bounds belong to the circle of stability and transient-growth questions surveyed by Trefethen and Embree \cite{TrefethenEmbree2005}; in the scalar disturbed recursion the dichotomy is elementary and we prove it directly. Exponential-family log-partition convexity is standard \cite{BarndorffNielsen1978}; see \cite[\S3.5.1, Proposition~3.1(b)]{WainwrightJordan2008} for a regular exponential family, whereas the integral proof of Proposition~\ref{prop:logtilt} works on the stated interval without differentiability. The upper bound that produces the constant $K(r)$ is an application of the integral Chebyshev inequality for oppositely ordered functions \cite{HLP1952}. The block-matrix energy identity is the Schur-complement completion of squares of \cite{HornJohnson2013}. The output-space path covariance of Section~\ref{sec:horizon} is a finite-horizon output covariance in the spirit of \cite{Kalman1960,AndersonMoore1979}; it is not the classical state-space observability Gramian, which would be $M^{\top}M$ or a noise-weighted analogue. Formalisation uses Lean~4 \cite{deMouraUllrich2021} and Mathlib \cite{mathlib2020}; the numerical value of $K(r)$ uses the error-function representation of \cite[\S7.2]{DLMF}.
+
+Table~\ref{tab:delta} isolates what is added here relative to the nearest classical statement.
+
+\begin{table}[htbp]
+\centering
+\caption{Nearest classical relatives and the additional content of the present statements.}
+\label{tab:delta}
+\small
+\begin{tabular}{@{}>{\raggedright\arraybackslash}p{3.05cm}>{\raggedright\arraybackslash}p{4.15cm}>{\raggedright\arraybackslash}p{6.55cm}@{}}
+\toprule
+Result & Nearest classical statement & Additional content here \\
+\midrule
+Two-point bound; Theorem~\ref{thm:main} & Le Cam's two-point method \cite{LeCam1973,Tsybakov2009} & Exact finite-path-space algebra \eqref{eq:twopoint}; equality at the midpoint; literal machine-checked statements. \\
+Finite family and horizon; Theorems~\ref{thm:general}--\ref{thm:horizon} & Two-point method composed with a map & Existential pair independent of $f$; no amplification hypothesis; the diameter form is a human corollary. \\
+Exact first passage; Theorem~\ref{thm:main} and \S\ref{sec:model} & Finite enumeration; invariant-cap argument & Closed form $x_4=1+\tfrac12\sum_i b_i(5/4)^{3-i}$ classifying the $11$ hitting paths; hitting-time counts; baseline injectivity and collisions. \\
+Affine restoration; Theorems~\ref{thm:affine-ident}--\ref{thm:one-point} and Proposition~\ref{thm:affine-v8} & Rank-two observability \cite{Kalman1960}; structural identifiability \cite{BellmanAstrom1970} & Two-point determinant $y-x$, explicit one-parameter family; V8 clean values at $1/2$ and $3/2$. \\
+Quadratic tilt; Propositions~\ref{prop:qtilt}--\ref{prop:ktilt} & Gaussian exponential-family algebra \cite{BarndorffNielsen1978} & Exact remainder expressed by the bump $\bump(R,t)=R^2t(1-t)/2$. \\
+Scalar $\Shape(r)$ inequality; Theorems~\ref{thm:scalarK}--\ref{thm:scalarKopt} & Hermite--Hadamard (lower bound); integral Chebyshev inequality \cite{HLP1952} (upper bound) & Sharp constant $K(r)$ and its optimality, for the two-sided shape hypothesis. \\
+Weighted and mixed-sign face gaps; Theorems~\ref{thm:weighted}--\ref{thm:mixed} & Fundamental theorem of calculus with positive weights & Signed split with $K(r)$ on one side of the sandwich. \\
+Gaussian face convexity; Proposition~\ref{prop:gaussconv} & Log-partition convexity \cite{WainwrightJordan2008} & Derived from the tilt identity by Jensen's inequality, with no differentiation under the integral sign. \\
+Energy deficit and zero loss; Theorems~\ref{thm:deficit}--\ref{thm:zeroloss} & Schur-complement conditioning \cite{HornJohnson2013} & Exact two-term identity $e^{\top}Qe+w^{\top}Nw$; iff characterization of zero loss. \\
+Path covariance and horizon bound; Theorems~\ref{thm:pathcov}--\ref{thm:pathbound} & Output-space path covariance (finite horizon) & Positive definiteness by a last-nonzero argument; path-shift identity; reduction to the block bound; energy bounded by the variational energy of the noiseless stacked response. \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Scope of the claims}\label{sec:scope}
+
+The following limits are part of the statement of the results, not a caveat added afterwards.
+
+\begin{enumerate}[label=(\alph*),leftmargin=*,itemsep=2pt,topsep=3pt]
+\item \textbf{Finite and flat.} All finite statements concern finite types and rational or real arithmetic; there is no topology, no curvature, no index, and no continuous-time or infinite-horizon limit. The word ``identification'' always refers to the explicit finite models displayed here.
+\item \textbf{The experiment.} In the V8 comparison the two regimes share the baseline coefficient at $t=1/2$ and the noise law, so every record derived from a baseline trajectory has one common law in both regimes; the predictor reports a single real number for the off-policy probability of hitting level $2$ by step $4$ (inclusive) at the intervention point where the coefficients are $3/4$ and $5/4$. Statements \textup{(iv)--(v)} of Theorem~\ref{thm:main} are pointwise inequalities in a real number $f$: no estimator, observation law or observation class is quantified over in Lean, and the expected-risk version under a common record law is a short human corollary (Remark~\ref{rem:reading}).
+\item \textbf{Two-point, not full decision theory.} Theorem~\ref{thm:twopoint} bounds the error of a single real estimate against two probabilities. Theorem~\ref{thm:general} asserts the existence of a pair of hypotheses for which the two-point bound holds; it does not assert that the pair realises the diameter, and $j=k$ is admitted (the inequality is then trivial). The diameter bound and the constant-estimate value $\bigl(\operatorname{diam}\{p_k\}/2\bigr)^2$ of Remark~\ref{rem:exact} are human corollaries. We do not treat minimax risk under an observation partition with more than two classes.
+\item \textbf{The four-step model is self-posed.} The recursion \eqref{eq:recursion} is not put forward as an econometric or statistical model of a market or of any natural system; it is an exact computation chosen so that the general bound becomes concrete and verifiable.
+\item \textbf{Affine restoration is supporting material.} The affine statements of Section~\ref{sec:restoration} are kernel-checked in the verified library of the main workspace but are not among the five statements of Theorem~\ref{thm:main}. They explain the pair of clean observations at $1/2$ and $3/2$; nothing in Theorem~\ref{thm:main} depends on them.
+\item \textbf{Gaussian statements are conditional.} Section~\ref{sec:gauss} proves implications from shape hypotheses (continuity, positivity, concavity, convexity of the deficit, integrability). For the symmetric two-component Gaussian mixture, verification~144 proves the shape conditions for $|a|\le1$, and verification~145 proves the sharp-parameter shape theorem; general Gaussian measures remain conditional, and no numerical value of $K(r)$ is formalised; the table in \S\ref{sec:gauss} is a companion evaluation only. The tilt identity supplies only the convexity of $\log\int - \bump$; the concave half of $\Shape$ is a separate hypothesis.
+\item \textbf{No arithmetic or open-conjecture hypothesis.} Nothing here assumes GRH or any analogous hypothesis, and nothing settles or relies on a pre-existing open conjecture. The problems addressed are self-posed structural calculations; no priority is claimed for the elementary algebraic identities.
+\item \textbf{Formal coverage.} Every theorem of Sections~\ref{sec:finite}--\ref{sec:horizon} corresponds to a kernel-checked Lean~4 statement, either among the pinned targets of its workspace or among the verified library statements of that workspace; the same holds for the numbered propositions, lemmas and corollaries except Proposition~\ref{prop:attain} (attainment), Lemma~\ref{lem:closed-forms} (closed forms), Remark~\ref{rem:hitting-times} (hitting-time distribution), the appendix table, and the companion evaluations and counterexamples explicitly marked as such. Section~\ref{sec:verification} distinguishes these categories precisely; the statements of Sections~\ref{sec:finite} and~\ref{sec:model} that are not pinned targets are identified there.
+\end{enumerate}
+
+\subsection{Organisation}
+
+Section~\ref{sec:finite} treats finite experiments; Section~\ref{sec:model} proves Theorem~\ref{thm:main}; Sections~\ref{sec:orbits} and~\ref{sec:restoration} treat affine orbits and restoration; Section~\ref{sec:gauss} the Gaussian boundary faces; Section~\ref{sec:horizon} the horizon information bounds; Section~\ref{sec:verification} the formal record; Section~\ref{sec:discussion} the open directions. Appendix~\ref{app:table} lists the sixteen orbits at $c=5/4$.
+
+\section{Finite experiments: the two-point bound}\label{sec:finite}
+
+\begin{definition}[Finite experiment]\label{def:eventprob}
+Let $\Omega$ be a finite set with $|\Omega|\ge 1$ and let $E\subseteq\Omega$ be decidable. Its \emph{probability} is
+\[
+\eProb(E) \;:=\; \frac{|\{\omega\in\Omega : E(\omega)\}|}{|\Omega|}\ \in\ \mathbb Q .
+\]
+A \emph{finite experiment} is a triple $(\Omega,E_0,E_1)$; we write $p_i := \eProb(E_i)$.
+\end{definition}
+
+In the Lean~4 formalisation, $\Omega$ is a type with $\mathrm{Fintype}$ and $\mathrm{Nonempty}$ instances, an event is a proposition-valued function with a $\mathrm{DecidablePred}$ instance, and the cardinality ratio is formed in $\mathbb R$; the two definitions agree on finite $\Omega$.
+
+\subsection{The two-point bound}
+
+\begin{theorem}[Two-point bound]\label{thm:twopoint}
+For every $f\in\mathbb R$,
+\[
+\frac{(p_0-p_1)^2}{4}\;\le\;\max\bigl\{(f-p_0)^2,\ (f-p_1)^2\bigr\}.
+\]
+\end{theorem}
+
+\begin{proof}
+Expanding the left side of \eqref{eq:twopoint} at $p_0,p_1$, or completing the square at the midpoint $m:=(p_0+p_1)/2$,
+\[
+(f-p_0)^2+(f-p_1)^2 \;=\; 2\,(f-m)^2+\frac{(p_1-p_0)^2}{2}\;\ge\;\frac{(p_1-p_0)^2}{2}.
+\]
+Since the maximum of two numbers is at least their average, $\max\{(f-p_0)^2,(f-p_1)^2\}$ is at least half the left side, hence at least $(p_1-p_0)^2/4$.
+\end{proof}
+
+\begin{proposition}[Attainment]\label{prop:attain}
+The inequality of Theorem~\ref{thm:twopoint} is an equality if and only if $f=(p_0+p_1)/2$, and then both arguments of the maximum equal $(p_1-p_0)^2/4$.
+\end{proposition}
+
+\begin{proof}
+If $f=m$, both squares equal $(p_1-p_0)^2/4$ and the maximum equals that number. Conversely, if the maximum equals $(p_1-p_0)^2/4$, then the sum of the two squares is at most $2\cdot(p_1-p_0)^2/4=(p_1-p_0)^2/2$; comparing with \eqref{eq:twopoint} (or its expansion at $m$) gives $2(f-m)^2\le0$, hence $f=m$. (When $p_0=p_1$ this reads $f=p_0$ directly.)
+\end{proof}
+
+\begin{figure}[H]
+\centering
+% Figure 2: minimax risk curve.
+\begin{tikzpicture}[x=1cm,y=1cm]
+\draw[axis,->] (0.550,0.250) -- (7.150,0.250) node[right,font=\scriptsize] {$x$};
+\draw[axis,->] (1.021,0.250) -- (1.021,5.650) node[above,font=\scriptsize] {risk};
+\draw[axis] (1.021,0.250) -- (1.021,0.180);
+\draw[axis] (3.722,0.250) -- (3.722,0.180);
+\draw[axis] (6.423,0.250) -- (6.423,0.180);
+\node[font=\scriptsize,anchor=north] at (1.021,0.160) {$0$};
+\node[font=\scriptsize,anchor=north] at (3.722,0.160) {$11/32$};
+\node[font=\scriptsize,anchor=north] at (6.423,0.160) {$11/16$};
+\draw[level] (0.550,1.477) -- (6.993,1.477);
+\node[font=\scriptsize,anchor=east] at (0.971,1.477) {$(11/32)^2$};
+\draw[curveD] (0.550,0.287) -- (0.633,0.275) -- (0.715,0.266) -- (0.798,0.258) -- (0.880,0.253) -- (0.963,0.251) -- (1.045,0.250) -- (1.127,0.252) -- (1.210,0.256) -- (1.292,0.262) -- (1.375,0.271) -- (1.458,0.282) -- (1.540,0.295) -- (1.623,0.311) -- (1.705,0.329) -- (1.788,0.349) -- (1.870,0.371) -- (1.953,0.396) -- (2.035,0.423) -- (2.117,0.452) -- (2.200,0.484) -- (2.282,0.518) -- (2.365,0.554) -- (2.447,0.592) -- (2.530,0.633) -- (2.613,0.676) -- (2.695,0.721) -- (2.777,0.769) -- (2.860,0.819) -- (2.942,0.871) -- (3.025,0.925) -- (3.107,0.982) -- (3.190,1.041) -- (3.272,1.102) -- (3.355,1.166) -- (3.438,1.232) -- (3.520,1.300) -- (3.602,1.371) -- (3.685,1.443) -- (3.768,1.518) -- (3.850,1.596) -- (3.933,1.675) -- (4.015,1.757) -- (4.098,1.842) -- (4.180,1.928) -- (4.263,2.017) -- (4.345,2.108) -- (4.428,2.202) -- (4.510,2.297) -- (4.592,2.395) -- (4.675,2.495) -- (4.758,2.598) -- (4.840,2.703) -- (4.922,2.810) -- (5.005,2.919) -- (5.088,3.031) -- (5.170,3.145) -- (5.252,3.261) -- (5.335,3.380) -- (5.418,3.501) -- (5.500,3.624) -- (5.582,3.749) -- (5.665,3.877) -- (5.747,4.007) -- (5.830,4.139) -- (5.912,4.274) -- (5.995,4.411) -- (6.078,4.550) -- (6.160,4.692) -- (6.242,4.835) -- (6.325,4.981) -- (6.407,5.130) -- (6.490,5.280) -- (6.573,5.433) -- (6.655,5.589);
+\draw[curveD] (0.798,5.574) -- (0.880,5.419) -- (0.963,5.266) -- (1.045,5.116) -- (1.127,4.967) -- (1.210,4.822) -- (1.292,4.678) -- (1.375,4.537) -- (1.458,4.398) -- (1.540,4.261) -- (1.623,4.127) -- (1.705,3.995) -- (1.788,3.865) -- (1.870,3.737) -- (1.953,3.612) -- (2.035,3.489) -- (2.117,3.369) -- (2.200,3.250) -- (2.282,3.134) -- (2.365,3.020) -- (2.447,2.909) -- (2.530,2.800) -- (2.613,2.693) -- (2.695,2.588) -- (2.777,2.486) -- (2.860,2.386) -- (2.942,2.288) -- (3.025,2.193) -- (3.107,2.099) -- (3.190,2.008) -- (3.272,1.920) -- (3.355,1.834) -- (3.438,1.750) -- (3.520,1.668) -- (3.602,1.588) -- (3.685,1.511) -- (3.768,1.436) -- (3.850,1.364) -- (3.933,1.294) -- (4.015,1.226) -- (4.098,1.160) -- (4.180,1.096) -- (4.263,1.035) -- (4.345,0.977) -- (4.428,0.920) -- (4.510,0.866) -- (4.592,0.814) -- (4.675,0.764) -- (4.758,0.717) -- (4.840,0.672) -- (4.922,0.629) -- (5.005,0.588) -- (5.088,0.550) -- (5.170,0.514) -- (5.252,0.481) -- (5.335,0.449) -- (5.418,0.420) -- (5.500,0.393) -- (5.582,0.369) -- (5.665,0.347) -- (5.747,0.327) -- (5.830,0.309) -- (5.912,0.294) -- (5.995,0.281) -- (6.078,0.270) -- (6.160,0.262) -- (6.242,0.255) -- (6.325,0.252) -- (6.407,0.250) -- (6.490,0.251) -- (6.573,0.254) -- (6.655,0.259) -- (6.737,0.267) -- (6.820,0.276) -- (6.903,0.289) -- (6.985,0.303) -- (7.067,0.320) -- (7.150,0.339);
+\draw[curve] (0.798,5.574) -- (0.839,5.496) -- (0.880,5.419) -- (0.921,5.342) -- (0.963,5.266) -- (1.004,5.191) -- (1.045,5.116) -- (1.086,5.041) -- (1.127,4.967) -- (1.169,4.894) -- (1.210,4.822) -- (1.251,4.750) -- (1.292,4.678) -- (1.334,4.607) -- (1.375,4.537) -- (1.416,4.467) -- (1.458,4.398) -- (1.499,4.329) -- (1.540,4.261) -- (1.581,4.194) -- (1.623,4.127) -- (1.664,4.060) -- (1.705,3.995) -- (1.746,3.930) -- (1.788,3.865) -- (1.829,3.801) -- (1.870,3.737) -- (1.911,3.674) -- (1.953,3.612) -- (1.994,3.550) -- (2.035,3.489) -- (2.076,3.429) -- (2.117,3.369) -- (2.159,3.309) -- (2.200,3.250) -- (2.241,3.192) -- (2.282,3.134) -- (2.324,3.077) -- (2.365,3.020) -- (2.406,2.964) -- (2.447,2.909) -- (2.489,2.854) -- (2.530,2.800) -- (2.571,2.746) -- (2.613,2.693) -- (2.654,2.640) -- (2.695,2.588) -- (2.736,2.537) -- (2.777,2.486) -- (2.819,2.435) -- (2.860,2.386) -- (2.901,2.337) -- (2.942,2.288) -- (2.984,2.240) -- (3.025,2.193) -- (3.066,2.146) -- (3.107,2.099) -- (3.149,2.054) -- (3.190,2.008) -- (3.231,1.964) -- (3.272,1.920) -- (3.314,1.876) -- (3.355,1.834) -- (3.396,1.791) -- (3.438,1.750) -- (3.479,1.708) -- (3.520,1.668) -- (3.561,1.628) -- (3.602,1.588) -- (3.644,1.550) -- (3.685,1.511) -- (3.726,1.481) -- (3.768,1.518) -- (3.809,1.557) -- (3.850,1.596) -- (3.891,1.635) -- (3.933,1.675) -- (3.974,1.716) -- (4.015,1.757) -- (4.056,1.799) -- (4.098,1.842) -- (4.139,1.885) -- (4.180,1.928) -- (4.221,1.972) -- (4.263,2.017) -- (4.304,2.062) -- (4.345,2.108) -- (4.386,2.155) -- (4.428,2.202) -- (4.469,2.249) -- (4.510,2.297) -- (4.551,2.346) -- (4.592,2.395) -- (4.634,2.445) -- (4.675,2.495) -- (4.716,2.546) -- (4.758,2.598) -- (4.799,2.650) -- (4.840,2.703) -- (4.881,2.756) -- (4.922,2.810) -- (4.964,2.864) -- (5.005,2.919) -- (5.046,2.975) -- (5.088,3.031) -- (5.129,3.088) -- (5.170,3.145) -- (5.211,3.203) -- (5.252,3.261) -- (5.294,3.320) -- (5.335,3.380) -- (5.376,3.440) -- (5.418,3.501) -- (5.459,3.562) -- (5.500,3.624) -- (5.541,3.686) -- (5.582,3.749) -- (5.624,3.813) -- (5.665,3.877) -- (5.706,3.942) -- (5.747,4.007) -- (5.789,4.073) -- (5.830,4.139) -- (5.871,4.207) -- (5.912,4.274) -- (5.954,4.342) -- (5.995,4.411) -- (6.036,4.480) -- (6.078,4.550) -- (6.119,4.621) -- (6.160,4.692) -- (6.201,4.763) -- (6.242,4.835) -- (6.284,4.908) -- (6.325,4.981) -- (6.366,5.055) -- (6.407,5.130) -- (6.449,5.205) -- (6.490,5.280) -- (6.531,5.357) -- (6.573,5.433) -- (6.614,5.511) -- (6.655,5.589);
+\fill[accent] (3.722,1.477) circle (1.6pt);
+\node[font=\scriptsize,text=black!65,anchor=west] at (5.736,5.079) {$x^2$};
+\node[font=\scriptsize,text=black!65,anchor=west] at (1.257,4.975) {$(x-11/16)^2$};
+\end{tikzpicture}
+\caption{The risk $R(x)=\max\{x^2,(x-11/16)^2\}$ of Theorem~\ref{thm:twopoint} for the V8 pair $p_0=0$, $p_1=11/16$. The solid curve is the pointwise maximum of the two squared errors; its minimum is reached at the midpoint $x=11/32$, where both errors equal $(11/32)^2$.}
+\label{fig:risk}
+\end{figure}
+
+\begin{remark}[What the inequality says, and what it needs]\label{rem:reading}
+The formal statement quantifies over an arbitrary real $f$ and neither models the way $f$ is computed nor quantifies over observation laws or classes of estimators. Its decision-theoretic reading therefore needs an experiment. Let $R$ be a record whose law is the same under both hypotheses and let $g(R)$ be any real estimator of the event probability. Writing $m:=(p_0+p_1)/2$, the identity \eqref{eq:twopoint} applied pointwise and then averaged gives
+\[
+\mathbb{E}\bigl[(g(R)-p_0)^2\bigr]+\mathbb{E}\bigl[(g(R)-p_1)^2\bigr]
+=2\,\mathbb{E}\bigl[(g(R)-m)^2\bigr]+\frac{(p_1-p_0)^2}{2}\;\ge\;\frac{(p_1-p_0)^2}{2},
+\]
+so $\max_{i=0,1}\mathbb{E}[(g(R)-p_i)^2]\ge (p_1-p_0)^2/4$, with equality for the constant midpoint estimator. This expected-risk corollary is a short human argument, not a Lean statement. Nor can the common-law hypothesis simply be dropped: if an observed binary record equals the true regime's label with probability $9/10$ under each regime, both records remain possible under both hypotheses, yet reporting the record's hypothesis value has worst-case expected squared error $\Delta^2/10$, where $\Delta=p_1-p_0$, which is strictly below $\Delta^2/4$ (for the V8 values, $121/2560$ against $121/1024$). What Theorem~\ref{thm:twopoint} and Theorem~\ref{thm:main}\textup{(iv)--(v)} assert is the pointwise inequality for every real $f$; the common-law averaging above is the short human argument that turns it into an expected-risk floor for the baseline record of Section~\ref{sec:intro}.
+\end{remark}
+
+\begin{remark}[The formal counterpart]\label{rem:formal-two-point}
+In the verified module of the V9 workspace the statement is the theorem \texttt{finite\_\allowbreak{}experiment\_\allowbreak{}max\_\allowbreak{}squared\_\allowbreak{}error\_\allowbreak{}lower\_\allowbreak{}bound}; in the V8 workspace the specialisation $p_0=0$, $p_1=11/16$ is Theorem~\ref{thm:main}\textup{(iv)--(v)}. The proofs in both places complete the square at the midpoint; for the V8 constants the identity is
+\[
+x^2+\Bigl(x-\frac{11}{16}\Bigr)^2 \;=\; 2\Bigl(x-\frac{11}{32}\Bigr)^2+2\Bigl(\frac{11}{32}\Bigr)^2,
+\]
+so one of the two squares is at least $(11/32)^2$.
+\end{remark}
+
+\subsection{The finite-family and horizon forms}\label{sec:finite-family}
+
+\begin{theorem}[Finite family]\label{thm:general}
+Let $\Omega$ and $\kappa$ be nonempty finite sets, let $E:\kappa\to\Omega\to\mathrm{Prop}$ be a family of decidable events with $p_k:=\eProb(E_k)$, and let $f\in\mathbb R$. Then there exist $j,k\in\kappa$ with
+\[
+\max\bigl\{(f-p_j)^2,\ (f-p_k)^2\bigr\}\;\ge\;\frac{(p_j-p_k)^2}{4}.
+\]
+\end{theorem}
+
+\begin{proof}
+The product $\kappa\times\kappa$ is finite and nonempty, so the real-valued function $(j,k)\mapsto|p_j-p_k|$ attains its maximum at some pair $(j,k)$. Applying Theorem~\ref{thm:twopoint} to $E_j,E_k$ gives the claim for that pair.
+\end{proof}
+
+\begin{remark}[The pair and the diameter]\label{rem:general-trivial}
+Since Theorem~\ref{thm:twopoint} holds for every pair, the logical content of the existential statement is contained in Theorem~\ref{thm:twopoint}, and the pair is allowed to have $j=k$, which makes the right-hand side $0$. The pair that makes the statement informative is the pair realising the diameter of $\{p_k\}$, which is independent of $f$. In the Lean proof of Theorem~\ref{thm:general} a maximiser of $(j,k)\mapsto|p_j-p_k|$ on the finite type $\kappa\times\kappa$ is selected by \texttt{Finset.exists\_\allowbreak{}max\_\allowbreak{}image}, but the maximiser property is not part of the exported theorem type. The statement that a diameter-realising pair satisfies the bound, and hence that the worst-case squared error $\max_{k\in\kappa}(f-p_k)^2$ is at least a quarter of the squared diameter of $\{p_k\}$, is therefore a human corollary of the formal proof, not a separate Lean theorem.
+\end{remark}
+
+\begin{remark}[The exact value for constant estimates]\label{rem:exact}
+For a finite family $p_k$ and a constant estimate $f$,
+\[
+\min_{f\in\mathbb R}\ \max_k\ (f-p_k)^2 \;=\; \Bigl(\frac{\operatorname{diam}_k p_k}{2}\Bigr)^2 .
+\]
+The lower bound is the diameter corollary of Remark~\ref{rem:general-trivial}, a human corollary of the formal theorem. The upper bound is attained at the midpoint of the extreme values $\min_k p_k$ and $\max_k p_k$, since every $p_k$ lies within distance $\operatorname{diam}_k p_k/2$ of it; it is a two-line argument and is not a separate Lean theorem either.
+\end{remark}
+
+\begin{theorem}[Horizon]\label{thm:horizon}
+Let $\Omega$, $\kappa$ and $E$ be as in Theorem~\ref{thm:general}, let $T:\Omega\to\Omega$ be a map and $h\in\mathbb N$. Put
+\[
+p_k^{(h)} \;:=\; \eProb\bigl(\omega\mapsto E_k(T^{h}(\omega))\bigr).
+\]
+Then for every $f\in\mathbb R$ there are $j,k\in\kappa$ with
+\[
+\max\bigl\{(f-p_j^{(h)})^2,\ (f-p_k^{(h)})^2\bigr\}\;\ge\;\frac{(p_j^{(h)}-p_k^{(h)})^2}{4}.
+\]
+\end{theorem}
+
+\begin{proof}
+Apply Theorem~\ref{thm:general} to the family $E_k^{(h)}:\omega\mapsto E_k(T^{h}(\omega))$.
+\end{proof}
+
+\begin{remark}[Evaluating an event after a horizon]\label{rem:amplification}
+Theorem~\ref{thm:horizon} is the form that matters when the event is evaluated after $h$ steps of a deterministic dynamics: the relevant numbers are the horizon probabilities $p_k^{(h)}$, and the bound is stated directly in terms of them, with no separate hypothesis on the growth of the gap. A map $T$ can create a gap that is absent at $h=0$ or remove one. For instance, on a four-point space with $T\equiv0$ and the events $\{0\}$ and $\{1\}$, the gap is $0$ at $h=0$ and $1$ for $h\ge1$, so the bound moves from $0$ to $1/4$. This is an arithmetic illustration of the composition $E_k\circ T^h$, not a statement about dynamical transients or an asymptotic rate, and it is not part of the formal development.
+\end{remark}
+
+\section{The four-step binary-noise model}\label{sec:model}
+
+For a path $p\in\NPath$ write $b_i:=1$ if $p(i)=\mathrm{true}$ and $b_i:=0$ otherwise, for $i=0,1,2,3$. Then $\nAt(p,i)=\tfrac12 b_i-\tfrac14$ for $i<4$ and $\nAt(p,i)=0$ for $i\ge 4$. We write $x_n:=\xP(c,p,n)$ when $c$ and $p$ are clear from the context. A path has \emph{weight} $w(p):=\sum_{i=0}^3 b_i$, the number of positive increments.
+
+\begin{lemma}[Four-step expansion]\label{lem:expansion}
+For all $c\in\mathbb Q$ and $p\in\NPath$,
+\[
+\xP(c,p,4) \;=\; c^4+c^3\,\nAt(p,0)+c^2\,\nAt(p,1)+c\,\nAt(p,2)+\nAt(p,3).
+\]
+\end{lemma}
+
+\begin{proof}
+Iterate the recursion: $x_1=c+e_0$, $x_2=c^2+ce_0+e_1$, $x_3=c^3+c^2e_0+ce_1+e_2$ and $x_4=c^4+c^3e_0+c^2e_1+ce_2+e_3$ with $e_i:=\nAt(p,i)$.
+\end{proof}
+
+Substituting $e_i=\tfrac12 b_i-\tfrac14$ for $i<4$ gives, for every $1\le n\le4$ and every $c$, a polynomial expression of the same kind. Two coefficients will matter.
+
+\begin{lemma}[Closed forms]\label{lem:closed-forms}
+For every $p\in\NPath$ and $n\in\{1,2,3,4\}$:
+\begin{enumerate}[label=(\roman*),leftmargin=*,itemsep=1pt,topsep=2pt]
+\item at $c=5/4$:\quad $\displaystyle x_n \;=\; 1+\frac12\sum_{i=0}^{n-1} b_i\Bigl(\frac54\Bigr)^{\,n-1-i}$;
+\item at $c=1/2$:\quad $\displaystyle x_4 \;=\; -\frac{13}{32}+\sum_{i=0}^{3}\frac{b_i}{2^{\,4-i}}$.
+\end{enumerate}
+\end{lemma}
+
+\begin{proof}
+For any $c$, iteration gives $x_n=c^n+\sum_{i=0}^{n-1}c^{\,n-1-i}e_i$ with $e_i=\tfrac12b_i-\tfrac14$, hence
+\[
+x_n \;=\; \Bigl[c^n-\frac14\sum_{i=0}^{n-1}c^{\,n-1-i}\Bigr]+\frac12\sum_{i=0}^{n-1}b_i\,c^{\,n-1-i}.
+\]
+For $c=5/4$ the bracket equals $1$ for $n=1,2,3,4$: indeed $\sum_{i=0}^{n-1}c^{n-1-i}=(c^n-1)/(c-1)=4(c^n-1)$ because $c-1=\tfrac14$, so the bracket is $c^n-\tfrac14\cdot4(c^n-1)=1$. The case $c=1/2$ is the same formula at $n=4$, with $c^4=\tfrac1{16}$ and $\tfrac14\sum_{i=0}^{3}c^{3-i}=\tfrac14\cdot\tfrac{15}{8}=\tfrac{15}{32}$, so the bracket is $\tfrac{2}{32}-\tfrac{15}{32}=-\tfrac{13}{32}$ and the coefficient of $b_i$ is $\tfrac12\,2^{-(3-i)}=2^{i-4}$.
+\end{proof}
+
+\begin{proof}[Proof of Theorem~\ref{thm:main}]
+\textup{(i)} $\NPath=\mathrm{Fin}\,4\to\mathrm{Bool}$ has $2^4=16$ elements.
+
+\textup{(ii)} We show by induction that $|x_n|\le1$ for all $n$ when $c=3/4$. For $n=0$ this is $x_0=1$. If $|x_n|\le1$, then $|e_n|\le\tfrac14$ (for $n\ge4$ also $e_n=0$), so
+\[
+|x_{n+1}| \;\le\; \frac34\,|x_n|+|e_n| \;\le\;\frac34+\frac14\;=\;1 .
+\]
+Hence $x_n\le1<2$ for $n=1,2,3,4$ and no path hits $c=3/4$.
+
+\textup{(iii)} Let $c=5/4$ and let $w=w(p)$ be the weight. By Lemma~\ref{lem:closed-forms}\textup{(i)}, $x_n=1+\tfrac12\sum_{i<n}b_ic^{\,n-1-i}$ for every $n\le4$; in particular every $x_n$ is at least $1$.
+
+\emph{If $w\ge2$}: the sum contains at least two distinct terms among $1,\tfrac54,\tfrac{25}{16},\tfrac{125}{64}$, so
+\[
+x_4 \;\ge\; 1+\frac12\Bigl(1+\frac54\Bigr) \;=\; \frac{17}{8}\;>\;2,
+\]
+and $p$ hits by step $4$. (The proof shows $x_4>2$; the first hit need not occur at step $4$, and for the all-positive path $1111$ it occurs already at step $2$, where $x_2=17/8$.)
+
+\emph{If $w\le1$}: for $n\le4$ the sum has at most one nonzero term and its weight is at most $\tfrac{125}{64}$, so
+\[
+x_n \;\le\; 1+\frac12\cdot\frac{125}{64}\;=\;\frac{253}{128}\;<\;2
+\]
+for every $n\le4$; hence $p$ does not hit. (The five paths with $w\le1$ have the explicit orbits listed in Appendix~\ref{app:table}.)
+
+Thus $p$ hits $c=5/4$ if and only if $w(p)\ge2$. Since $\{p:w(p)\ge2\}$ is the complement of the weight-$0$ and weight-$1$ paths, its cardinality is $16-\binom40-\binom41=16-1-4=11$.
+
+\textup{(iv)} By \eqref{eq:twopoint} with $p_0=0$, $p_1=11/16$ (that is, with midpoint $11/32$),
+\[
+x^2+\Bigl(x-\frac{11}{16}\Bigr)^2 \;=\; 2\Bigl(x-\frac{11}{32}\Bigr)^2+2\Bigl(\frac{11}{32}\Bigr)^2\;\ge\;2\Bigl(\frac{11}{32}\Bigr)^2,
+\]
+and $\max\{x^2,(x-11/16)^2\}$ is at least half the left side, hence at least $(11/32)^2$.
+
+\textup{(v)} $\tfrac{11}{32}-\tfrac{11}{16}=-\tfrac{11}{32}$, so both arguments of the maximum are equal to $(11/32)^2$.
+\end{proof}
+
+\begin{remark}[The horizon restriction]\label{rem:horizon-restriction}
+The count is a statement about the first four steps only, and the restriction matters. Since $\nAt(p,n)=0$ for $n\ge4$ and $x_4\ge1$ for every $p\in\NPath$ at $c=5/4$, the zero-noise tail gives $x_8=(5/4)^4x_4\ge(5/4)^4>2$ for all sixteen paths. Without the horizon restriction every path would eventually reach level $2$ and the probability $11/16$ would fail.
+\end{remark}
+
+\begin{remark}[Hitting times]\label{rem:hitting-times}
+The closed form also records when the hit occurs. By horizon $h=1,2,3,4$ the number of hitting paths is $0,4,8,11$; the first hit is at step $2$ for the four paths $1100,1101,1110,1111$, at step $3$ for $0110,0111,1010,1011$, and at step $4$ for $0011,0101,1001$. (The total $11$ is formalised; the time distribution is read off here from exact rational enumeration.)
+\end{remark}
+
+\begin{remark}[Status of the weight classification]\label{rem:weight-status}
+The classification $p\in S_{5/4}\iff w(p)\ge2$ is the human proof of part \textup{(iii)} given above. The formal theorems \texttt{first\_\allowbreak{}passage\_\allowbreak{}L\_\allowbreak{}zero} and \texttt{first\_\allowbreak{}passage\_\allowbreak{}H\_\allowbreak{}eleven} do not state the classification: they compute the two cardinalities by kernel evaluation of the finite filter (\texttt{decide +kernel}). The classification, the hitting-time counts of Remark~\ref{rem:hitting-times} and the table of Appendix~\ref{app:table} are companion computations outside the formal statements.
+\end{remark}
+
+\subsection{The baseline coefficient and the terminal state}\label{sec:terminal}
+
+The same expansion, read at other coefficients, gives the identifiability picture of the model. Write
+\begin{equation}\label{eq:kappa}
+x_4 \;=\; \kappa(c)+\frac12\sum_{i=0}^{3} b_i\,c^{\,3-i},
+\qquad \kappa(c):=c^4-\frac{c^3+c^2+c+1}{4}.
+\end{equation}
+Thus the terminal state is the value at $c$ of the ``signed'' polynomial $\frac12\sum_i b_i X^{3-i}$, shifted by $\kappa(c)$; for $c\notin\{0,1,-1\}$ the map $b\mapsto x_4$ fails to be injective only if two distinct binary strings have equal evaluation.
+
+\begin{proposition}[Baseline injectivity]\label{prop:baseline-injective}
+At $c=1/2$ the map $p\mapsto\xP(1/2,p,4)$ is injective on $\NPath$, and so is the full trajectory map $p\mapsto(\xP(1/2,p,0),\dots,\xP(1/2,p,4))$.
+\end{proposition}
+
+\begin{proof}
+By Lemma~\ref{lem:closed-forms}\textup{(ii)}, $x_4=-\tfrac{13}{32}+\sum_{i=0}^3 b_i2^{i-4}$. The four coefficients $2^{-4},2^{-3},2^{-2},2^{-1}$ are the binary place values within $[0,1)$ scaled by $1$, so distinct bit vectors give distinct sums: $p\mapsto x_4$ is injective. The trajectory determines $x_4$, hence the full trajectory map is injective as well. Thus at baseline a single terminal scalar already determines the whole noise path; this is a different identification problem from recovering an affine response map, which needs two distinct clean observations (Section~\ref{sec:restoration}).
+\end{proof}
+
+\begin{proposition}[Three-step degeneracy]\label{prop:degenerate}
+The map
+\[
+p\longmapsto\bigl(\xP(1/2,p,1),\ \xP(1/2,p,2),\ \xP(1/2,p,3)\bigr)
+\]
+is not injective.
+\end{proposition}
+
+\begin{proof}
+For $n\le4$, iterating the recursion gives $x_n=c^n+\sum_{i<n}c^{\,n-1-i}e_i$, so $x_n$ depends on $p$ only through $b_0,\dots,b_{n-1}$; equivalently $e_i=x_{i+1}-c\,x_i$ reads off the increments. Hence two paths differing only in $b_3$ have the same first three states. (There are $8$ distinct prefixes, each shared by two paths.)
+\end{proof}
+
+\begin{proposition}[Terminal collisions]\label{prop:collisions}
+The map $p\mapsto\xP(c,p,4)$ is not injective for $c\in\{1,0,-1\}$. Explicit colliding pairs:
+\begin{enumerate}[label=(\roman*),leftmargin=*,itemsep=1pt,topsep=2pt]
+\item $c=1$: $p=(0,0,0,1)$ and $q=(0,0,1,0)$ give $x_4=\tfrac12$ in both cases;
+\item $c=0$: $p=(0,0,0,0)$ and $q=(0,0,1,0)$ give $x_4=-\tfrac14$ in both cases;
+\item $c=-1$: $p=(0,0,0,0)$ and $q=(0,0,1,1)$ give $x_4=1$ in both cases.
+\end{enumerate}
+\end{proposition}
+
+\begin{proof}
+From \eqref{eq:kappa}: at $c=1$, $x_4=\kappa(1)+\tfrac12\sum_i b_i = \tfrac12\sum_i b_i$ (since $\kappa(1)=1-1=0$), so only the weight matters; the pairs above both have weight $1$. At $c=0$, $x_4=\kappa(0)+\tfrac12b_3=-\tfrac14+\tfrac12b_3$, so only $b_3$ matters; both pairs above have $b_3=0$. At $c=-1$, $\kappa(-1)=1-0=1$ and $\sum_i b_i(-1)^{3-i}=-b_0+b_1-b_2+b_3$; for $p$ this is $0$, for $q$ it is $-0+0-1+1=0$.
+\end{proof}
+
+\begin{proposition}[Baseline law equivalence]\label{prop:baseline-law}
+$\tfrac38+\tfrac14\cdot\tfrac12=\tfrac18+\tfrac34\cdot\tfrac12=\tfrac12$, hence $\xP\bigl(\tfrac38+\tfrac14\cdot\tfrac12,p,n\bigr)=\xP\bigl(\tfrac18+\tfrac34\cdot\tfrac12,p,n\bigr)$ for every $p$ and every $n$.
+\end{proposition}
+
+\begin{proof}
+Both coefficients are $\tfrac12$; the equality of the recursions is then immediate.
+\end{proof}
+
+\begin{proposition}[Intervention not equivalent]\label{prop:intervention-sep}
+There is $p\in\NPath$ with $\xP(3/4,p,1)\ne\xP(5/4,p,1)$.
+\end{proposition}
+
+\begin{proof}
+Take $p=(0,0,0,0)$: then $\xP(3/4,p,1)=\tfrac34-\tfrac14=\tfrac12$ while $\xP(5/4,p,1)=\tfrac54-\tfrac14=1$.
+\end{proof}
+
+Finally, the hitting counts of Theorem~\ref{thm:main} give the event probabilities of the two regimes:
+\begin{proposition}[First-passage probabilities]\label{prop:probs}
+$\;\dfrac{|S_{3/4}|}{16}=0\;$ and $\;\dfrac{|S_{5/4}|}{16}=\dfrac{11}{16}$.
+\end{proposition}
+
+\begin{proof}
+By Theorem~\ref{thm:main}\textup{(i)--(iii)} the two cardinalities are $0$ and $11$; dividing by $|\NPath|=16$. In the Lean library the corresponding statements are \texttt{first\_\allowbreak{}passage\_\allowbreak{}L\_\allowbreak{}probability} and \texttt{first\_\allowbreak{}passage\_\allowbreak{}H\_\allowbreak{}probability}.
+\end{proof}
+
+\section{Affine orbits: invariant balls and instability}\label{sec:orbits}
+
+The recursion of Section~\ref{sec:model} is a special case of a disturbed affine recursion in which the forcing is allowed to vary with time. The relevant statements are elementary, and they delimit what bounded or constant forcings can and cannot do to an affine orbit.
+
+\begin{definition}[Disturbed affine orbit]\label{def:orbit}
+Fix $a,b,x_0\in\mathbb R$ and $e:\mathbb N\to\mathbb R$. The distinguished affine orbit $\dOrb(a,b,e,x_0):\mathbb N\to\mathbb R$ is defined by
+\[
+\begin{gathered}
+\dOrb(a,b,e,x_0,0):=x_0,\\
+\dOrb(a,b,e,x_0,n+1):=a\,\dOrb(a,b,e,x_0,n)+b+e_n .
+\end{gathered}
+\]
+\end{definition}
+
+\begin{theorem}[Invariant ball]\label{thm:invariant-ball}
+Let $a,b,d,R\in\mathbb R$, $e:\mathbb N\to\mathbb R$ and $x_0\in\mathbb R$ satisfy
+\[
+|a|<1,\qquad d\ge0,\qquad |e_n|\le d\ \ (\forall n),\qquad \frac{|b|+d}{1-|a|}\le R,\qquad |x_0|\le R .
+\]
+Then $|\dOrb(a,b,e,x_0,n)|\le R$ for every $n\in\mathbb N$.
+\end{theorem}
+
+\begin{proof}
+Induction on $n$. For $n=0$ this is the hypothesis. For the step, using the triangle inequality,
+\[
+|x_{n+1}|\;\le\;|a|\,|x_n|+|b|+|e_n|\;\le\;|a|\,R+|b|+d\;\le\;R,
+\]
+where the last inequality is the hypothesis $(|b|+d)/(1-|a|)\le R$ multiplied by $1-|a|>0$.
+\end{proof}
+
+\begin{corollary}[Uniform invariant-radius bound]\label{cor:max-ball}
+Under $|a|<1$, $d\ge0$ and $|e_n|\le d$, put $R:=(|b|+d)/(1-|a|)$ and $M:=\max\{|x_0|,R\}$. Then $|\dOrb(a,b,e,x_0,n)|\le M$ for every $n$.
+\end{corollary}
+
+\begin{proof}
+Apply Theorem~\ref{thm:invariant-ball} with $M$ in place of $R$: both $(|b|+d)/(1-|a|)=R\le M$ and $|x_0|\le M$ hold.
+\end{proof}
+
+\begin{remark}[Not a sharp radius]\label{rem:radius-not-sharp}
+The bound is a uniform invariant radius, not a best possible one. For $a=-1/2$, $b=1$, $d=0$, $x_0=0$ it gives $M=2$, while the orbit is contained in $[0,1]$ and attains $1$ (at $n=1$). No sharpness statement is claimed.
+\end{remark}
+
+\begin{theorem}[Zero-disturbance divergence]\label{thm:unbounded}
+Let $a,x_0\in\mathbb R$ with $1<|a|$ and $x_0\ne0$. Then for every $R\in\mathbb R$ there exists $n\in\mathbb N$ with
+\[
+R<|\dOrb(a,0,0,x_0,n)| .
+\]
+\end{theorem}
+
+\begin{proof}
+By induction $\dOrb(a,0,0,x_0,n)=x_0a^n$. Since $|a|>1$, the sequence $|a|^n$ tends to $+\infty$; choose $n$ with $|a|^n>R/|x_0|$ (possible as $|x_0|>0$) and multiply by $|x_0|$.
+\end{proof}
+
+\begin{proposition}[The V8 orbits]\label{prop:v8-orbits}
+Let $e^{+}_n:=\tfrac14$ and $e^{-}_n:=-\tfrac14$ for all $n$. Then:
+\begin{enumerate}[label=(\roman*),leftmargin=*,itemsep=1pt,topsep=2pt]
+\item $\dOrb(3/4,0,e^{+},1)$ is identically $1$ and takes values in $[-1,1]$;
+\item $\dOrb(5/4,0,e^{-},1)$ is identically $1$; in particular it is bounded;
+\item $\dOrb(5/4,0,e^{+},1)$ takes the values $3/2$, $17/8$, $93/32$ at $n=1,2,3$ and is unbounded: for every $R$ there is $n$ with $R<|\dOrb(5/4,0,e^{+},1,n)|$.
+\end{enumerate}
+\end{proposition}
+
+\begin{proof}
+For (i), induction: $\tfrac34\cdot1+\tfrac14=1$; the confinement to $[-1,1]$ is Theorem~\ref{thm:invariant-ball} with $R=1$, since $(0+\tfrac14)/(1-\tfrac34)=1$ and $|x_0|=1$. For (ii), $\tfrac54\cdot1-\tfrac14=1$. For (iii), the three values are direct arithmetic; for unboundedness, induction on $n$ gives $x_n\ge(5/4)^n$ (base $x_0=1$; step $x_{n+1}=\tfrac54x_n+\tfrac14\ge(\tfrac54)^{n+1}$), and $(\tfrac54)^n\to\infty$.
+\end{proof}
+
+\begin{remark}[Tuning, not the sign of the forcing]\label{rem:sign}
+The two orbits of Proposition~\ref{prop:v8-orbits}\textup{(i)} and \textup{(ii)} are both constant at $1$, because $c\cdot1+\tfrac14=1$ for $c=\tfrac34$ and $c\cdot1-\tfrac14=1$ for $c=\tfrac54$: in both regimes the constant forcing is tuned exactly to the fixed point of the affine map. Theorem~\ref{thm:invariant-ball} shows that for $|c|<1$ the size, and hence the sign, of a bounded forcing is irrelevant to boundedness; Theorem~\ref{thm:unbounded} shows that for $|c|>1$, zero forcing and $x_0\ne0$ the orbit diverges. With a constant forcing $b$ and $|c|>1$ the orbit is $x_n=c^n(x_0-\tfrac{b}{1-c})+\tfrac{b}{1-c}$, so it is bounded exactly when $x_0$ equals the fixed point $b/(1-c)$: the criterion is exact tuning, not the sign. At $c=5/4$ the permanent forcing $-1/4$ pins the orbit from $x_0=1$ at the fixed point $1$, while the permanent forcing $-1/8$, of the same sign, has fixed point $1/2$ and the orbit from $x_0=1$ satisfies $x_n-1/2=(5/4)^n(1-1/2)$ and is unbounded. (Both examples use a forcing that stays constant for all $n$, unlike $\nAt$, which vanishes after the fourth increment.) For the four-step model the hit criterion at $c=5/4$ is not a statement about signs either: the all-positive path $1111$ already reaches $17/8$ at step $2$ (proof of Theorem~\ref{thm:main}).
+\end{remark}
+
+\begin{remark}[Formal statements]\label{rem:orbits-formal}
+In the main workspace library the statements correspond as follows:
+\begin{itemize}[leftmargin=*,itemsep=1pt,topsep=2pt]\raggedright
+\item Theorem~\ref{thm:invariant-ball}: \texttt{disturbedOrbit\_\allowbreak{}abs\_\allowbreak{}le\_\allowbreak{}of\_\allowbreak{}abs\_\allowbreak{}lt\_\allowbreak{}one};
+\item Corollary~\ref{cor:max-ball}: \texttt{disturbedOrbit\_\allowbreak{}abs\_\allowbreak{}le\_\allowbreak{}max\_\allowbreak{}of\_\allowbreak{}abs\_\allowbreak{}lt\_\allowbreak{}one};
+\item Theorem~\ref{thm:unbounded}: \texttt{disturbedOrbit\_\allowbreak{}unbounded\_\allowbreak{}of\_\allowbreak{}abs\_\allowbreak{}gt\_\allowbreak{}one\_\allowbreak{}zero\_\allowbreak{}disturbance};
+\item Proposition~\ref{prop:v8-orbits}\textup{(i)}: \texttt{v8\_\allowbreak{}L\_\allowbreak{}constant\_\allowbreak{}disturbance\_\allowbreak{}orbit\_\allowbreak{}fixed};
+\item Proposition~\ref{prop:v8-orbits}\textup{(i)}: \texttt{v8\_\allowbreak{}L\_\allowbreak{}unit\_\allowbreak{}interval\_\allowbreak{}invariant};
+\item Proposition~\ref{prop:v8-orbits}\textup{(ii)}: \texttt{v8\_\allowbreak{}H\_\allowbreak{}negative\_\allowbreak{}disturbance\_\allowbreak{}orbit\_\allowbreak{}fixed};
+\item boundedness in \textup{(ii)}: \texttt{v8\_\allowbreak{}H\_\allowbreak{}bounded\_\allowbreak{}counterexample};
+\item Proposition~\ref{prop:v8-orbits}\textup{(iii)}: \texttt{v8\_\allowbreak{}H\_\allowbreak{}positive\_\allowbreak{}disturbance\_\allowbreak{}first\_\allowbreak{}values};
+\item Proposition~\ref{prop:v8-orbits}\textup{(iii)}: \texttt{v8\_\allowbreak{}H\_\allowbreak{}positive\_\allowbreak{}disturbance\_\allowbreak{}unbounded}.
+\end{itemize}
+\end{remark}
+
+\section{Affine restoration at two distinct points}\label{sec:restoration}
+
+In the V8 model, the noise-free response of each regime to an observation point $t$ is affine in $t$:
+\[
+L(t)=\frac38+\frac14\,t,\qquad H(t)=\frac18+\frac34\,t .
+\]
+The elementary geometry of affine maps explains which clean observations distinguish the two regimes. The four statements below are classical in content; they are recorded here because they structure the V8 comparison, and because each of them is a kernel-checked theorem of the verified library (though not one of the five pinned statements of Theorem~\ref{thm:main}).
+
+\begin{theorem}[Two-point identification]\label{thm:affine-ident}
+Let $a,b,a',b',x,y\in\mathbb R$ with $x\ne y$. If
+\[
+ax+b=a'x+b'\quad\text{and}\quad ay+b=a'y+b',
+\]
+then $a=a'$ and $b=b'$.
+\end{theorem}
+
+\begin{proof}
+Subtracting the first equation from the second gives $(a-a')(y-x)=0$. Since $y-x\ne0$, it follows that $a=a'$; substituting into either equation gives $b=b'$.
+\end{proof}
+
+\begin{theorem}[Observability determinant]\label{thm:det}
+For $x,y\in\mathbb R$,
+\[
+\det\begin{pmatrix}1&x\\ 1&y\end{pmatrix}=y-x,\qquad\text{so}\qquad
+\det\begin{pmatrix}1&x\\ 1&y\end{pmatrix}\ne0\iff x\ne y .
+\]
+\end{theorem}
+
+\begin{proof}
+Direct computation of the $2\times2$ determinant.
+\end{proof}
+
+\begin{theorem}[Restoration by a distinct point]\label{thm:affine-rest}
+Let $a,b,a',b',x,y\in\mathbb R$ with $x\ne y$ and $ax+b=a'x+b'$. If the two affine maps are not identical, that is $(a,b)\ne(a',b')$, then $ay+b\ne a'y+b'$.
+\end{theorem}
+
+\begin{proof}
+If equality held at $y$ as well, Theorem~\ref{thm:affine-ident} would give $a=a'$ and $b=b'$, contradicting $(a,b)\ne(a',b')$.
+\end{proof}
+
+\begin{theorem}[One point never suffices]\label{thm:one-point}
+For all $a,b,x\in\mathbb R$ there exist $a',b'\in\mathbb R$ with
+\[
+ax+b=a'x+b'\qquad\text{and}\qquad a'\ne a .
+\]
+Explicitly, $(a',b')=(a+1,\ b-x)$.
+\end{theorem}
+
+\begin{proof}
+$(a+1)x+(b-x)=ax+x+b-x=ax+b$, and $a+1\ne a$.
+\end{proof}
+
+Thus two distinct clean observations identify an arbitrary affine map, and one clean observation never does; the observability matrix of a single point has rank $1$. Theorem~\ref{thm:affine-rest} adds the pointwise form: if two maps agree at one point and are not identical, every other point distinguishes them.
+
+\begin{proposition}[V8 clean observations]\label{thm:affine-v8}
+At the baseline point $t=\tfrac12$,
+\[
+\frac38+\frac14\cdot\frac12=\frac12=\frac18+\frac34\cdot\frac12,
+\]
+whereas at the intervention point $t=\tfrac32$,
+\[
+\frac38+\frac14\cdot\frac32=\frac34\ne\frac54=\frac18+\frac34\cdot\frac32 .
+\]
+\end{proposition}
+
+\begin{proof}
+Direct arithmetic: $\tfrac38+\tfrac18=\tfrac12=\tfrac18+\tfrac38$, and $\tfrac38+\tfrac38=\tfrac34$ while $\tfrac18+\tfrac98=\tfrac{10}{8}=\tfrac54$.
+\end{proof}
+
+\begin{remark}[The crossing point]\label{rem:crossing}
+The two affine maps $L$ and $H$ of the V8 model satisfy
+\[
+L(t)-H(t)=\frac14-\frac t2=\frac{1-2t}{4},
+\]
+whose unique zero is the baseline point $t=\tfrac12$. So the baseline observation is not merely ``one'' observation: it is exactly the coincident point of the two affine responses, hence redundant by construction (Proposition~\ref{prop:baseline-law} records the pathwise version of the same coincidence). At the intervention point $t=\tfrac32$ the two maps differ by $\tfrac12$; this is the gap that the clean intervention observation restores.
+\end{remark}
+
+\begin{remark}[Higher degree]\label{rem:higher-degree}
+The same argument counts clean observations for richer response families: a polynomial of degree at most $d$ is determined by $d+1$ distinct evaluations (an invertible Vandermonde system), and never by $d$ points. This general remark is not part of the formal development.
+\end{remark}
+
+\begin{remark}[Formal statements]\label{rem:affine-formal}
+The statements are the Lean theorems of the main workspace library (file \texttt{Lemmas/AffineRestoration.lean}):
+\begin{itemize}[leftmargin=*,itemsep=1pt,topsep=2pt]\raggedright
+\item Theorem~\ref{thm:affine-ident}: \texttt{affine\_\allowbreak{}identifiable\_\allowbreak{}of\_\allowbreak{}two\_\allowbreak{}points};
+\item Theorem~\ref{thm:det}: \texttt{affine\_\allowbreak{}observability\_\allowbreak{}matrix\_\allowbreak{}det\_\allowbreak{}ne\_\allowbreak{}zero\_\allowbreak{}iff};
+\item Theorem~\ref{thm:affine-rest}: \texttt{affine\_\allowbreak{}restoration\_\allowbreak{}of\_\allowbreak{}distinct\_\allowbreak{}point};
+\item Theorem~\ref{thm:one-point}: \texttt{one\_\allowbreak{}point\_\allowbreak{}redundant\_\allowbreak{}affine\_\allowbreak{}observations};
+\item Proposition~\ref{thm:affine-v8}: \texttt{v8\_\allowbreak{}intervention\_\allowbreak{}clean\_\allowbreak{}distinguishes};
+\item Proposition~\ref{thm:affine-v8}: \texttt{v8\_\allowbreak{}baseline\_\allowbreak{}observation\_\allowbreak{}redundant}.
+\end{itemize}
+The statement of Theorem~\ref{thm:det} is the equivalence $\det\ne0\iff x\ne y$; the displayed evaluation of the determinant and the explicit witness $(a+1,b-x)$ of Theorem~\ref{thm:one-point} are immediate arithmetic and the proof term's choice, not separate exported statements.
+\end{remark}
+
+\section{Gaussian boundary faces}\label{sec:gauss}
+
+This section passes from finite path spaces to a smooth family: a quadratic Gaussian kernel tilted along a line, and the interpolation of its exponential integral between the endpoint data. The constants are the same in all dimensions, because the tilt enters only through the symmetric matrix $A$.
+
+\subsection{Data}
+
+\begin{definition}\label{def:gauss-data}
+For $f:\mathbb R\to\mathbb R$ and $r,a,b,t\in\mathbb R$ put
+\[
+\avg f:=\int_0^1 f(t)\,dt,\qquad
+\bump(r,t):=\frac{r^2\,t(1-t)}{2},\qquad
+\weight_r(t):=e^{\bump(r,t)},
+\]
+\[
+\chord(a,b,t):=e^{(1-t)a+tb},\qquad
+\LM(a,b):=\avg\chord(a,b,\cdot),\qquad
+K(r):=\avg\weight_r .
+\]
+\end{definition}
+
+The function $\bump(r,\cdot)$ is the ``bump'' of the tilt: it vanishes at $0$ and $1$, has maximum $r^2/8$ at $t=1/2$, and its second derivative is $-r^2$. For $f:\mathbb R\to\mathbb R$ and $r\in\mathbb R$ we say that $f$ has \emph{shape} $r$, written $\Shape(r,f)$, if
+\[
+f\ \text{is continuous},\qquad f\ \text{is concave on } [0,1],\qquad
+f-\bump(r,\cdot)\ \text{is convex on } [0,1].
+\]
+We use concavity and convexity on an interval in the standard sense \cite{Rockafellar1970}. The two one-sided conditions imply that $f$ lies between its chord and its chord lifted by $\bump(r,\cdot)$:
+\begin{equation}\label{eq:shape-ineq}
+(1-t)f(0)+t f(1)\ \le\ f(t)\ \le\ (1-t)f(0)+t f(1)+\bump(r,t),\qquad t\in[0,1].
+\end{equation}
+The shape conditions imply \eqref{eq:shape-ineq}; the converse fails. For $r=1$ the polynomial $f(t)=t\,\bump(1,t)=t^2(1-t)/2$ is continuous with $f(0)=f(1)=0$ and lies in the band \eqref{eq:shape-ineq} on $[0,1]$, yet $f(1/8)=7/1024<3/256=(f(0)+f(1/4))/2$, so $f$ is not concave.
+
+\subsection{The quadratic tilt identity}
+
+\begin{proposition}[Quadratic tilt]\label{prop:qtilt}
+Let $A\in\mathbb R^{n\times n}$ be symmetric, $\mu,v,z\in\mathbb R^n$ and $t\in\mathbb R$. With
+\[
+q(A,\mu,z):=-\frac12\,(z-\mu)^{\top}A(z-\mu),\qquad
+S(A,v,x):=v^{\top}Ax,\qquad
+R_2(A,v):=v^{\top}Av,
+\]
+one has
+\[
+q(A,\mu+tv,z)\;=\;q(A,\mu,z)+t\,S(A,v,z-\mu)-\frac{t^2}{2}\,R_2(A,v).
+\]
+\end{proposition}
+
+\begin{proof}
+Write $w:=z-\mu$, so that $z-(\mu+tv)=w-tv$. Expanding and using $A^{\top}=A$ for the cross term,
+\[
+(w-tv)^{\top}A(w-tv)=w^{\top}Aw-2t\,v^{\top}Aw+t^2\,v^{\top}Av .
+\]
+Multiplying by $-\tfrac12$ gives the formula.
+\end{proof}
+
+\begin{proposition}[Kernel tilt]\label{prop:ktilt}
+In the setting of Proposition~\ref{prop:qtilt}, let $R\in\mathbb R$ with $R^2=R_2(A,v)$. Then
+\[
+e^{\,q(A,\mu+tv,z)}
+\;=\;e^{\,q(A,\mu,z)}\;\exp\!\Bigl(t\bigl(S(A,v,z-\mu)-\tfrac12 R_2(A,v)\bigr)+\bump(R,t)\Bigr).
+\]
+\end{proposition}
+
+\begin{proof}
+By Proposition~\ref{prop:qtilt} the exponent difference is $tS-\tfrac{t^2}{2}R_2$. Since $\bump(R,t)=\tfrac12R^2t-\tfrac12R^2t^2=\tfrac12R_2t-\tfrac12R_2t^2$, we have
+\[
+tS-\tfrac12 t^2R_2=\Bigl[t\bigl(S-\tfrac12R_2\bigr)+\bump(R,t)\Bigr].
+\]
+Exponentiating gives the claim.
+\end{proof}
+
+\begin{remark}[Reading]\label{rem:tilt-reading}
+For a Gaussian-like kernel $z\mapsto e^{q(A,\mu,z)}$, shifting the centre along $\mu+tv$ changes the exponent by the linear term $t\,S(A,v,z-\mu)$ minus the quadratic correction $\tfrac{t^2}{2}R_2(A,v)$ (Proposition~\ref{prop:qtilt}). Under the real-square hypothesis $R^2=R_2(A,v)=v^{\top}Av$ the same change equals
+\[
+t\bigl(S(A,v,z-\mu)-\tfrac12 R_2(A,v)\bigr)+\bump(R,t),
+\]
+so the bump is the correction relative to the endpoint chord of the exponent: it replaces the quadratic term together with a change of the linear coefficient, and it is not added on top of $tS-\tfrac{t^2}{2}R_2$. For instance, with $A=v=1$, $\mu=z=0$ and $t=\tfrac12$, the exponent change is $-\tfrac18$, the bump is $+\tfrac18$, and the sum $tS-\tfrac{t^2}{2}R_2+\bump$ would give $0$. Symmetry of $A$ alone allows $R_2(A,v)<0$ (take $A=-1$, $v=1$), where no real $R$ solves $R^2=R_2(A,v)$; this is why the kernel identity of Proposition~\ref{prop:ktilt} assumes $R^2=R_2(A,v)$, whereas the quadratic identity of Proposition~\ref{prop:qtilt} needs only symmetry. For positive definite $A$, $R_2(A,v)=v^{\top}Av$ is the squared $A$-norm of $v$. The bump is therefore not an ansatz: it is what the tilt produces once the linear coefficient is centred.
+\end{remark}
+
+\subsection{Convexity of the log-tilt}
+
+\begin{lemma}[Opposite order (Chebyshev)]\label{lem:cheb}
+Let $f,g:\mathbb R\to\mathbb R$ be continuous and satisfy $(f(x)-f(y))(g(x)-g(y))\le0$ for all $x,y\in\mathbb R$. Then $\avg(fg)\le\avg f\,\avg g$.
+\end{lemma}
+
+\begin{proof}
+By symmetry of the square and Fubini,
+\[
+\int_0^1\!\!\int_0^1\bigl(f(x)-f(y)\bigr)\bigl(g(x)-g(y)\bigr)\,dx\,dy
+=2\bigl(\avg(fg)-\avg f\,\avg g\bigr).
+\]
+The integrand is $\le0$ everywhere, so the left side is $\le0$; hence $\avg(fg)\le\avg f\,\avg g$. (This is the integral Chebyshev inequality for oppositely ordered functions \cite{HLP1952}; the formal helper \texttt{opposite\_\allowbreak{}order} assumes global continuity and the product inequality for all real pairs, and its proof integrates the pointwise inequality twice.)
+\end{proof}
+
+\begin{proposition}[Log-tilt convexity]\label{prop:logtilt}
+Let $\nu$ be a measure on a space $\Omega$ and $q,s:\Omega\to\mathbb R$ measurable. Assume that $w\mapsto e^{q(w)+ts(w)}$ is $\nu$-integrable for every $t\in[0,1]$ and that there is $g:\mathbb R\to\mathbb R$ with
+\[
+\int_\Omega e^{q(w)+ts(w)}\,d\nu(w)=e^{g(t)}\qquad\text{for every }t\in[0,1].
+\]
+Then $g$ is convex on $[0,1]$.
+\end{proposition}
+
+\begin{proof}
+For exponential families, convexity of $g$ is convexity of the log-partition function \cite{BarndorffNielsen1978,WainwrightJordan2008,BoydVandenberghe2004}. Let $x,y\in[0,1]$, $a,b\ge0$, $a+b=1$. For every $w$ the convexity of $\exp$ gives
+\[
+\begin{aligned}
+e^{\,q(w)+(ax+by)s(w)-ag(x)-bg(y)}
+&=e^{\,a[q(w)+xs(w)-g(x)]+b[q(w)+ys(w)-g(y)]}\\
+&\le a\,e^{q(w)+xs(w)-g(x)}+b\,e^{q(w)+ys(w)-g(y)} .
+\end{aligned}
+\]
+Integrating over $\nu$ and using the hypothesis on the two right-hand terms gives
+\[
+e^{\,g(ax+by)-ag(x)-bg(y)}\;\le\;a+b\;=\;1,
+\]
+and taking logarithms yields $g(ax+by)\le a\,g(x)+b\,g(y)$.
+\end{proof}
+
+\begin{proposition}[Gaussian face convexity]\label{prop:gaussconv}
+Let $A\in\mathbb R^{n\times n}$ be symmetric, $\mu,v\in\mathbb R^n$, $z:\Omega\to\mathbb R^n$ measurable, $\nu$ a measure on $\Omega$, and $R\in\mathbb R$ with $R^2=R_2(A,v)$. Put
+\[
+q_\Omega(w):=q(A,\mu,z(w)),\qquad
+s_\Omega(w):=S(A,v,z(w)-\mu)-\tfrac12 R_2(A,v).
+\]
+Assume that for every $t\in[0,1]$ the function $e^{q_\Omega+t s_\Omega}$ is $\nu$-integrable and has $\nu$-integral $>0$, and that $w\mapsto e^{q(A,\mu+tv,z(w))}$ is $\nu$-integrable. Then
+\[
+t\;\longmapsto\;\log\int_\Omega e^{q(A,\mu+tv,z(w))}\,d\nu(w)-\bump(R,t)
+\]
+is convex on $[0,1]$.
+\end{proposition}
+
+\begin{proof}
+By Proposition~\ref{prop:ktilt}, for every $t\in[0,1]$ and $\nu$-almost every $w$,
+\[
+e^{q(A,\mu+tv,z(w))}=e^{\bump(R,t)}\;e^{q_\Omega(w)+t\,s_\Omega(w)} .
+\]
+Integrating, $\int e^{q(A,\mu+tv,z)}\,d\nu=e^{\bump(R,t)}H(t)$ with $H(t):=\int e^{q_\Omega+ts_\Omega}\,d\nu>0$; hence
+\[
+\log\int e^{q(A,\mu+tv,z)}\,d\nu-\bump(R,t)=\log H(t).
+\]
+The function $g:=\log H$ satisfies $\int e^{q_\Omega+t s_\Omega}\,d\nu=e^{g(t)}$, so $g$ is convex on $[0,1]$ by Proposition~\ref{prop:logtilt}.
+\end{proof}
+
+\subsection{The scalar \texorpdfstring{$K(r)$}{K(r)} interpolation inequality}
+
+\begin{theorem}[Scalar interpolation]\label{thm:scalarK}
+Let $r\in\mathbb R$ and $f:\mathbb R\to\mathbb R$ with $\Shape(r,f)$. Then
+\[
+\LM\bigl(f(0),f(1)\bigr)\;\le\;\avg\bigl(e^{f}\bigr)\;\le\;K(r)\,\LM\bigl(f(0),f(1)\bigr).
+\]
+\end{theorem}
+
+\begin{proof}
+\emph{Lower bound.} Concavity of $f$ gives $f(t)\ge(1-t)f(0)+tf(1)$ on $[0,1]$; exponentiating and integrating yields $\avg e^f\ge\LM(f(0),f(1))$.
+
+\emph{Upper bound.} Convexity of $f-\bump(r,\cdot)$ and the vanishing of $\bump(r,\cdot)$ at $0,1$ give the right-hand inequality of \eqref{eq:shape-ineq}; hence
+\[
+e^{f(t)}\;\le\;e^{(1-t)f(0)+tf(1)}\,e^{\bump(r,t)}=\chord\bigl(f(0),f(1),t\bigr)\,\weight_r(t)
+\]
+for all $t\in[0,1]$. It remains to bound the last integral by $K(r)\,\LM(f(0),f(1))$.
+
+For $a,b\in\mathbb R$ put $P(t):=\chord(a,b,t)+\chord(a,b,1-t)$. Since
+\[
+P(t)=2\,e^{(a+b)/2}\cosh\bigl((b-a)(t-\tfrac12)\bigr),
+\]
+$P$ is even about $t=\tfrac12$ and weakly increasing in $|t-\tfrac12|$. Similarly $\weight_r(t)=e^{\,r^2t(1-t)/2}=e^{\,r^2/8}\,e^{-r^2(t-1/2)^2/2}$ is even about $t=\tfrac12$ and weakly decreasing in $|t-\tfrac12|$. Therefore
+\[
+\bigl(\weight_r(x)-\weight_r(y)\bigr)\bigl(P(x)-P(y)\bigr)\le0\qquad(x,y\in[0,1]),
+\]
+and Lemma~\ref{lem:cheb} gives $\avg(\weight_r P)\le\avg\weight_r\,\avg P=K(r)\,\avg P$. By the substitution $t\mapsto1-t$, $\avg P=2\,\LM(a,b)$, while the symmetry $\weight_r(1-t)=\weight_r(t)$ gives
+\[
+\avg(\weight_r P)=\avg\weight_r\chord(a,b,\cdot)+\avg\weight_r(\cdot)\chord(a,b,1-\cdot)=2\,\avg\bigl(\weight_r\chord(a,b,\cdot)\bigr).
+\]
+Hence $\avg(\weight_r\,\chord(a,b,\cdot))\le K(r)\,\LM(a,b)$; with $a=f(0)$, $b=f(1)$ this completes the proof.
+\end{proof}
+
+\begin{theorem}[Optimality of $K(r)$]\label{thm:scalarKopt}
+Let $r,C\in\mathbb R$ and suppose that $\avg(e^f)\le C\,\LM(f(0),f(1))$ for every $f$ with $\Shape(r,f)$. Then $K(r)\le C$.
+\end{theorem}
+
+\begin{proof}
+Take $f:=\bump(r,\cdot)$. It is continuous, concave ($\bump''=-r^2\le0$), and $f-\bump(r,\cdot)=0$ is convex; so $\Shape(r,f)$ holds. Moreover $\bump(r,0)=\bump(r,1)=0$, hence $\LM(f(0),f(1))=\LM(0,0)=\int_0^1 1\,dt=1$, while $\avg(e^f)=\avg\weight_r=K(r)$. The hypothesis gives $K(r)\le C$.
+\end{proof}
+
+\begin{remark}[The constant]\label{rem:K-basic}
+Since $\bump(r,t)\ge0$ on $[0,1]$, $K(r)\ge1$, with equality iff $r=0$; and $K(r)=K(-r)$. The theorem says that $K(r)$ is the smallest constant that works for the whole class $\Shape(r,\cdot)$, and that it is attained by the pure bump.
+\end{remark}
+
+\subsection{Positive faces and weighted gaps}
+
+\begin{proposition}[Positive boundary face]\label{thm:positive}
+Let $R\in\mathbb R$ and $h:\mathbb R\to\mathbb R$ satisfy $h(t)>0$ for all $t\in\mathbb R$, with $h$ continuous on $\mathbb R$, $\log h$ concave on $[0,1]$ and $\log h-\bump(R,\cdot)$ convex on $[0,1]$. Then
+\[
+\LM\bigl(\log h(0),\log h(1)\bigr)\;\le\;\avg(h)\;\le\;K(R)\,\LM\bigl(\log h(0),\log h(1)\bigr).
+\]
+\end{proposition}
+
+\begin{proof}
+Set $f:=\log h$; it is continuous on $\mathbb R$, and $\Shape(R,f)$ holds by hypothesis. Since $e^f=h$, Theorem~\ref{thm:scalarK} applies.
+\end{proof}
+
+\begin{remark}[Interval-local version]\label{rem:positive-local}
+The formal statement \texttt{scalar\_\allowbreak{}on\_\allowbreak{}positive} assumes positivity and continuity on all of $\mathbb R$, as above. A version stated on the interval alone follows: if $h$ is positive and continuous on $[0,1]$ and the two shape conditions hold there, extend $f:=\log h$ to $\mathbb R$ by its endpoint values; the extension is continuous on $\mathbb R$ and has the same restrictions to $[0,1]$, so Theorem~\ref{thm:scalarK} applies. That interval statement is a human corollary, not the Lean type.
+\end{remark}
+
+\begin{theorem}[Weighted face gap]\label{thm:weighted}
+Let $N\in\mathbb N$, $R\in\mathbb R$, $v:\mathrm{Fin}\,N\to\mathbb R$ with $v_i\ge0$ for all $i$, $h:\mathrm{Fin}\,N\to\mathbb R\to\mathbb R$ and $C:\mathbb R\to\mathbb R$. Assume for every $i$ that $h_i(t)>0$ for all $t\in\mathbb R$, that $h_i$ is continuous on $\mathbb R$, that $\log h_i$ is concave on $[0,1]$ and that $\log h_i-\bump(R,\cdot)$ is convex on $[0,1]$; assume finally that
+\[
+C'(t)=\sum_{i=0}^{N-1} v_i\,h_i(t)\qquad\text{for every }t\in[0,1].
+\]
+Put $B:=\sum_{i=0}^{N-1} v_i\,\LM\bigl(\log h_i(0),\log h_i(1)\bigr)$. Then
+\[
+B\;\le\;C(1)-C(0)\;\le\;K(R)\,B .
+\]
+\end{theorem}
+
+\begin{proof}
+By the fundamental theorem of calculus and continuity of the integrand,
+\[
+C(1)-C(0)=\int_0^1\sum_i v_i h_i(t)\,dt=\sum_i v_i\,\avg(h_i).
+\]
+By Proposition~\ref{thm:positive}, $\LM_i\le\avg(h_i)\le K(R)\,\LM_i$ for each $i$, where $\LM_i:=\LM(\log h_i(0),\log h_i(1))$. Multiplying by $v_i\ge0$ and summing gives the claim.
+\end{proof}
+
+\begin{theorem}[Mixed-sign face gap]\label{thm:mixed}
+In the setting of Theorem~\ref{thm:weighted} drop the hypothesis $v_i\ge0$, and put
+\[
+\operatorname{pos}:=\{i:v_i\ge0\},\quad \operatorname{neg}:=\{i:v_i<0\},\quad
+B_+:=\sum_{i\in\operatorname{pos}} v_i\,\LM_i,\quad
+B_-:=\sum_{i\in\operatorname{neg}} (-v_i)\,\LM_i .
+\]
+Then
+\[
+B_+-K(R)\,B_-\;\le\;C(1)-C(0)\;\le\;K(R)\,B_+-B_- .
+\]
+\end{theorem}
+
+\begin{proof}
+Split $\sum_i v_i\avg(h_i)=\sum_{i\in\operatorname{pos}}v_i\avg(h_i)+\sum_{i\in\operatorname{neg}}v_i\avg(h_i)$. For $i\in\operatorname{pos}$ we have $v_i\ge0$, so $v_i\LM_i\le v_i\avg(h_i)\le v_iK(R)\LM_i$. For $i\in\operatorname{neg}$ we have $v_i<0$, so the inequalities reverse: $v_iK(R)\LM_i\le v_i\avg(h_i)\le v_i\LM_i$. Summing gives $B_+-K(R)B_-\le C(1)-C(0)\le K(R)B_+-B_-$.
+\end{proof}
+
+\begin{remark}[Where the convexity half enters]\label{rem:where-gauss}
+Proposition~\ref{prop:gaussconv} is exactly the convexity half required by $\Shape$: for a Gaussian tilt the function $t\mapsto\log\int e^{q(A,\mu+tv,z)}\,d\nu-\bump(R,t)$ is convex. The concave half is not produced by the tilt; in the conditional statements of this section it is an explicit hypothesis. Nor does it follow from the tilt in the positive case: an equal mixture of two atoms at $\pm a$ with unit precision, shifted by $t$, gives $h(t)=e^{-a^2/2-t^2/2}\cosh(at)$, so $\log h(t)=-a^2/2-t^2/2+\log\cosh(at)$ has second derivative $a^2-1$ at $t=0$, which is positive for $a>1$; hence $\log h$ is not concave on any neighbourhood of $0$.
+\end{remark}
+
+\subsection{A Sharp Curvature Characterization for Symmetric Gaussian Mixtures}\label{subsec:gauss-mixture}
+
+We now resolve the explicit scalar Gaussian-mixture component of Open Direction~C. For $a\in\mathbb{R}$ and $t\in\mathbb{R}$ put
+\[
+\begin{aligned}
+h_a(t)&=\frac12 e^{-(t-a)^2/2}+\frac12 e^{-(t+a)^2/2}
+      =e^{-(a^2+t^2)/2}\cosh(at),\\
+f_a(t)&=\log h_a(t)=-\frac{a^2+t^2}{2}+\log\cosh(at).
+\end{aligned}
+\]
+The exponential--cosh identity is immediate by completing the square. Direct differentiation gives
+\[
+f_a'(t)=-t+a\tanh(at),\qquad
+f_a''(t)=-1+\frac{a^2}{\cosh(at)^2}.
+\]
+Since $|\tanh|\le1$ and $\cosh\ge1$, when $|a|\le1$ we have
+\[
+-1\le f_a''(t)\le0\qquad(t\in\mathbb{R}).
+\]
+In particular, because $\bump(1,t)=t(1-t)/2$ has second derivative $-1$,
+\[
+(f_a-\bump(1,\cdot))''(t)=\frac{a^2}{\cosh(at)^2}\ge0.
+\]
+For $|a|\le1$, the second-derivative criterion on the interior $(0,1)$ yields concavity of $f_a$ on $[0,1]$ and convexity of $f_a-\bump(1,\cdot)$ on $[0,1]$; continuity at the endpoints extends both inequalities to $[0,1]$. Therefore
+\[
+\Shape(1,f_a)\qquad(|a|\le1).
+\]
+The continuous endpoint extension is essential because the second-derivative test is interior: $0$ is an endpoint of $[0,1]$, and we apply the criterion on $(0,1)$ before passing to the closed interval by continuity.
+
+Applying the verified sharp scalar theorem with $r=1$ gives the concrete mixture bound
+\[
+\LM(f_a(0),f_a(1))
+  \le \int_0^1 h_a(t)\,dt
+  \le K(1)\,\LM(f_a(0),f_a(1)).
+\]
+For every nonzero $a$ with $|a|\le1$, $h_a$ is a genuine two-component Gaussian mixture satisfying both shape conditions. This proves the scalar component of Open Direction~C; it does not resolve the matrix-valued or multivariate tilt problem.
+
+The finite-interval curvature can be sharpened analytically. On $[0,1]$, for $|a|\le1$, the function $a^2/\cosh(at)^2$ is nonnegative and decreasing in $t\ge0$, so its minimum is at $t=1$. Thus
+\[
+f_a''(t)\ge -1+\frac{a^2}{\cosh(a)^2}
+\quad\text{and}\quad
+f_a''(t)\le0,
+\]
+and the proposed parameter
+\[
+r_*^2(a)=1-\frac{a^2}{\cosh(a)^2}
+\]
+satisfies $\Shape(r_*(a),f_a)$; moreover $r_*^2(a)\le r^2$ is necessary for the lower second-derivative bound, so the curvature parameter is optimal on the interval. Since $K$ is increasing in $r\ge0$, this yields the stronger analytical bound
+\[
+\LM(f_a(0),f_a(1))
+  \le \int_0^1 h_a(t)\,dt
+  \le K(r_*(a))\,\LM(f_a(0),f_a(1)),
+\qquad
+K(r_*(a))<K(1)\quad(0<|a|\le1).
+\]
+This does not assert optimality of $K$ over the abstract class $\Shape(r_*,\cdot)$ or optimality of the integral bound for this mixture; those are separate statements. The sharp-parameter shape theorem $\Shape(r_*(a),f_a)$ is formally verified in project \texttt{babel-gaussian-mixture-optimal}, verification~145 (all six kernels, standard axioms); the exact iff/minimality characterization is proved analytically in this text and is not claimed as a separate Lean theorem. The $r=1$ shape theorem and its instantiation of \texttt{BabelScalar.scalar\_K} are verified in verification~144.
+
+\subsection{A companion evaluation of \texorpdfstring{$K(r)$}{K(r)}}
+
+For $r\ne0$ the substitution $u=t-\tfrac12$ gives
+\[
+K(r)=\int_0^1 e^{r^2t(1-t)/2}\,dt=e^{r^2/8}\int_{-1/2}^{1/2}e^{-\frac{r^2}{2}u^2}\,du
+=e^{r^2/8}\,\frac{\sqrt{2\pi}}{r}\,\operatorname{erf}\!\Bigl(\frac{r}{2\sqrt2}\Bigr),
+\]
+and $K(0)=1$ by continuity; here $\operatorname{erf}$ is the error function \cite[\S7.2]{DLMF}. Table~\ref{tab:Kr} lists numerical values. The evaluation is a companion computation; no numerical value of $K(r)$ is formalised in Lean.
+
+\begin{table}[H]
+\centering
+\caption{Companion numerical evaluation of $K(r)=\int_0^1 e^{r^2t(1-t)/2}\,dt$ (not part of the formal statements).}
+\label{tab:Kr}
+\small
+\begin{tabular}{@{}lccccccc@{}}
+\toprule
+$r$ & $0$ & $0.5$ & $1$ & $1.5$ & $2$ & $3$ & $4$ \\
+\midrule
+$K(r)$ & $1$ & $1.021096$ & $1.087653$ & $1.210400$ & $1.410686$ & $2.229776$ & $4.419720$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{remark}[Formal statements]\label{rem:gauss-formal}
+In the Gaussian workspaces the statements correspond as follows:
+\begin{itemize}[leftmargin=*,itemsep=1pt,topsep=2pt]\raggedright
+\item Proposition~\ref{prop:qtilt}: \texttt{BabelTilt.q\_\allowbreak{}tilt}; Proposition~\ref{prop:ktilt}: \texttt{BabelTilt.kernel\_\allowbreak{}tilt} (\texttt{babel-tilt-v2});
+\item Proposition~\ref{prop:logtilt}: \texttt{BabelFace.log\_\allowbreak{}tilt\_\allowbreak{}convex} (\texttt{babel-face}), also \texttt{BabelGaussianCurv.log\_\allowbreak{}tilt\_\allowbreak{}convex};
+\item Proposition~\ref{prop:gaussconv}: \texttt{BabelGaussianCurv.gaussian\_\allowbreak{}face\_\allowbreak{}convexity} (\texttt{babel-curvature});
+\item Lemma~\ref{lem:cheb}: the private lemma \texttt{opposite\_\allowbreak{}order} of the scalar development;
+\item Theorem~\ref{thm:scalarK}: \texttt{BabelScalar.scalar\_\allowbreak{}K};
+\item Theorem~\ref{thm:scalarKopt}: \texttt{BabelScalar.scalar\_\allowbreak{}K\_\allowbreak{}optimal} (\texttt{babel-sharp-kr-v3});
+\item Proposition~\ref{thm:positive}: \texttt{BabelGaussian.scalar\_\allowbreak{}on\_\allowbreak{}positive} (\texttt{babel-gaussian});
+\item Theorem~\ref{thm:weighted}: \texttt{BabelGaussian.weighted\_\allowbreak{}face\_\allowbreak{}gap}; Theorem~\ref{thm:mixed}: \texttt{BabelGaussian.mixed\_\allowbreak{}sign\_\allowbreak{}face\_\allowbreak{}gap} (\texttt{babel-gaussian}).
+\end{itemize}
+The statement \texttt{BabelFace.face\_\allowbreak{}K} of \texttt{babel-face} records the scalar bound for a continuous function $f:\mathbb R\to\mathbb R$ that is concave on $[0,1]$ and whose deficit $f-\bump(R,\cdot)$ is the logarithm of the tilt integral, $\int e^{q(w)+ts(w)}\,d\nu(w)=e^{f(t)-\bump(R,t)}$ on $[0,1]$, under the explicit hypothesis that the tilt integrand $w\mapsto e^{q(w)+ts(w)}$ is $\nu$-integrable for every $t\in[0,1]$; plain log-tilt convexity alone does not supply the concave half of $\Shape$. The library lemma \texttt{BabelScalar.tilt\_\allowbreak{}bound} is used in the proof of Theorem~\ref{thm:scalarK} (it is not a pinned target), while \texttt{BabelScalar.centered\_\allowbreak{}shape} is used for the optimality statement of Theorem~\ref{thm:scalarKopt}.
+\end{remark}
+
+\section{Finite-horizon information bounds}\label{sec:horizon}
+
+The last block is the linear-Gaussian counterpart of the same question: what is lost when a full state perturbation $d$ is replaced by a noisy observation $Md$? Write $x^{\top}y$ for the standard inner product of vectors and $Q\succ0$ for a positive definite symmetric matrix.
+
+\begin{definition}[Energy and block covariance]\label{def:energy}
+For an invertible $Q\in\mathbb R^{n\times n}$ and $d\in\mathbb R^n$ let
+\[
+\ener(Q,d):=d^{\top}Q^{-1}d .
+\]
+For $Q\in\mathbb R^{n\times n}$ and $H\in\mathbb R^{m\times n}$ let $\bCov(Q,H):=HQH^{\top}\in\mathbb R^{m\times m}$.
+\end{definition}
+
+For a covariance matrix $Q$, $\ener(Q,d)$ is the squared Mahalanobis length of $d$; the matrix $\bCov(Q,H)$ is the covariance of $H\eta$ when $\eta$ has covariance $Q$. Every application of $\ener$ in this section is to a positive definite matrix; the noiseless covariance $S_0=MQM^{\top}$ of Remark~\ref{rem:path-reading} can be singular and is treated there by a variational definition.
+
+\begin{theorem}[Information deficit]\label{thm:deficit}
+Let $Q\in\mathbb R^{n\times n}$, $S,N\in\mathbb R^{m\times m}$, $M\in\mathbb R^{m\times n}$, $d\in\mathbb R^n$ with $Q\succ0$, $S\succ0$ and $S=MQM^{\top}+N$. Put
+\[
+w:=S^{-1}Md,\qquad e:=Q^{-1}d-M^{\top}w .
+\]
+Then
+\[
+\ener(Q,d)-\ener(S,Md)\;=\;e^{\top}Qe+w^{\top}Nw .
+\]
+\end{theorem}
+
+\begin{proof}
+Put $x:=Q^{-1}d$ and $y:=M^{\top}w$, so that $Qx=d$ and $Sw=Md$. Then
+\[
+d^{\top}x=x^{\top}Qx,\qquad (Md)^{\top}w=w^{\top}Sw=w^{\top}(MQM^{\top}+N)w=y^{\top}Qy+w^{\top}Nw .
+\]
+Moreover $x^{\top}Qy=(Qx)^{\top}y=d^{\top}M^{\top}w=(Md)^{\top}w$, so $x^{\top}Qy=y^{\top}Qy+w^{\top}Nw$. Combining,
+\[
+\ener(Q,d)-\ener(S,Md)
+=x^{\top}Qx-x^{\top}Qy
+=(x-y)^{\top}Q(x-y)+\bigl(x^{\top}Qy-y^{\top}Qy\bigr)
+=e^{\top}Qe+w^{\top}Nw,
+\]
+because $x-y=e$.
+\end{proof}
+
+\begin{theorem}[Information cannot increase]\label{thm:infobound}
+In the setting of Theorem~\ref{thm:deficit}, assume in addition $N\succeq0$. Then
+\[
+\ener(S,Md)\;\le\;\ener(Q,d).
+\]
+\end{theorem}
+
+\begin{proof}
+Both terms $e^{\top}Qe$ and $w^{\top}Nw$ are nonnegative, since $Q\succ0$ and $N\succeq0$.
+\end{proof}
+
+\begin{theorem}[Zero loss]\label{thm:zeroloss}
+In the setting of Theorem~\ref{thm:infobound},
+\[
+\ener(S,Md)=\ener(Q,d)\quad\iff\quad e=0\ \text{ and }\ w^{\top}Nw=0 .
+\]
+\end{theorem}
+
+\begin{proof}
+If equality holds, the two nonnegative terms of Theorem~\ref{thm:deficit} sum to zero, hence both vanish. Since $Q\succ0$, $e^{\top}Qe=0$ forces $e=0$. Conversely, if $e=0$ and $w^{\top}Nw=0$, the deficit is zero.
+\end{proof}
+
+\begin{remark}[Reading]\label{rem:zeroloss-reading}
+In state coordinates the residual is $d-QM^{\top}w=Qe$. When $N=0$ and $S=MQM^{\top}$ is invertible, $w$ is the least-squares weight of the observation and $d-QM^{\top}w$ is the orthogonal residual of $d$ on $\operatorname{ran}(QM^{\top})$ in the inner product $\langle u,v\rangle_{Q^{-1}}:=u^{\top}Q^{-1}v$; then $e=0$ is equivalent to $Q^{-1}d\in\operatorname{ran}M^{\top}$. With $N\ne0$ that equivalence fails: for $Q=M=N=d=1$ one has $S=2$, $w=1/2$ and $e=1/2$, while $\operatorname{ran}M^{\top}=\mathbb R$. The exact statement is Theorem~\ref{thm:zeroloss}. Under its hypotheses ($N\succeq0$, $S\succ0$), zero loss is equivalent to $e=0$ alone, and to $Q^{-1}d\in M^{\top}(\ker N)$: if $e=0$ then $QM^{\top}w=d$, so $MQM^{\top}w=Md=Sw$, hence $Nw=0$ and $Q^{-1}d=M^{\top}w\in M^{\top}(\ker N)$; conversely, if $u\in\ker N$ and $M^{\top}u=Q^{-1}d$, then $Su=MQM^{\top}u+Nu=MQQ^{-1}d=Md$, so $u=w$ and $e=0$. In words: zero loss occurs exactly when the target direction is carried by the row space of $M$ through vectors that the observation noise annihilates.
+\end{remark}
+
+\subsection{The output path over a finite horizon}
+
+Now let a linear system be observed over a finite horizon. For $T\in\mathbb N$, the output $y_i=c^{\top}x_i$ ($i=0,\dots,T$) responds to initial perturbations and noise through powers of the transition matrix $A$; the matrices below collect those responses.
+
+\begin{definition}[Response matrix, path covariance, path shift]\label{def:path}
+Let $T\in\mathbb N$, $A,Q\in\mathbb R^{n\times n}$, $c,\delta\in\mathbb R^n$. For $j\in\{0,\dots,T\}$ define the response matrix $\resp(A,c,j)\in\mathbb R^{(T+1)\times n}$ by
+\[
+\resp(A,c,j)_{i,k}:=\begin{cases}(c^{\top}A^{\,i-j})_k,& j\le i,\\ 0,& j>i,\end{cases}
+\qquad (i\in\{0,\dots,T\}), 
+\]
+where $c^{\top}A^{i-j}$ is a row vector. Put
+\[
+\pCov(T,A,Q,c):=\sum_{j=0}^{T}\bCov\bigl(Q,\resp(A,c,j)\bigr)\in\mathbb R^{(T+1)\times(T+1)},
+\]
+\[
+\pShift(T,A,c,\delta)_i:=c^{\top}A^{\,i+1}\delta\qquad(i=0,\dots,T).
+\]
+\end{definition}
+
+Thus $\pCov$ is the covariance of the output path $(c^{\top}x_0,\dots,c^{\top}x_T)$ generated by mutually uncorrelated noise increments (including the time-zero state disturbance), each of covariance $Q$; and $\pShift$ is the vector $(c^{\top}A^{i+1}\delta)_{i=0}^{T}$, the response of the path to a state shift $A\delta$ at time $0$. The matrix $\pCov$ is an output-space covariance, not the classical state-space observability Gramian (which would be assembled from $M$ alone, for instance $M^{\top}M$).
+
+\begin{theorem}[The path covariance is positive definite]\label{thm:pathcov}
+Let $T\in\mathbb N$, $A,Q\in\mathbb R^{n\times n}$, $c\in\mathbb R^n$ with $Q\succ0$ and $c\ne0$. Then $\pCov(T,A,Q,c)\succ0$.
+\end{theorem}
+
+\begin{proof}
+Each summand $\bCov(Q,\resp(A,c,j))$ is positive semidefinite because $Q\succ0$. Let $w\in\mathbb R^{T+1}$ be nonzero and choose $j$ maximal with $w_j\ne0$. Then $w_i=0$ for $i>j$. In the vector $\resp(A,c,j)^{\top}w$ only the rows $i\ge j$ of $\resp(A,c,j)$ contribute, and among these only the row $i=j$ meets a nonzero coordinate of $w$; the $j$-th row of $\resp(A,c,j)$ is $c^{\top}A^{0}=c^{\top}$. Hence
+\[
+\resp(A,c,j)^{\top}w=w_j\,c\ne0,
+\]
+because $c\ne0$ and $w_j\ne0$. Since $Q\succ0$,
+\[
+w^{\top}\bCov\bigl(Q,\resp(A,c,j)\bigr)w
+=\bigl(\resp(A,c,j)^{\top}w\bigr)^{\top}Q\bigl(\resp(A,c,j)^{\top}w\bigr)>0,
+\]
+while all other summands contribute nonnegative amounts. Thus $w^{\top}\pCov(T,A,Q,c)w>0$ for every $w\ne0$.
+\end{proof}
+
+\begin{theorem}[The path shift is a first-step response]\label{thm:pathshift}
+In the setting of Definition~\ref{def:path},
+\[
+\pShift(T,A,c,\delta)=\resp(A,c,0)\,(A\delta).
+\]
+\end{theorem}
+
+\begin{proof}
+The $i$-th row of $\resp(A,c,0)$ is $c^{\top}A^{i}$, so the $i$-th coordinate of $\resp(A,c,0)(A\delta)$ is $c^{\top}A^{i}(A\delta)=c^{\top}A^{i+1}\delta=\pShift(T,A,c,\delta)_i$.
+\end{proof}
+
+\begin{theorem}[Path information bound]\label{thm:pathbound}
+Let $T\in\mathbb N$, $A,Q\in\mathbb R^{n\times n}$, $c,\delta\in\mathbb R^n$ with $Q\succ0$ and $c\ne0$. Then
+\[
+\ener\bigl(\pCov(T,A,Q,c),\ \pShift(T,A,c,\delta)\bigr)\;\le\;\ener(Q,A\delta).
+\]
+\end{theorem}
+
+\begin{proof}
+By Theorem~\ref{thm:pathshift}, $\pShift(T,A,c,\delta)=\resp(A,c,0)(A\delta)$. Apply Theorem~\ref{thm:infobound} with
+\[
+\begin{gathered}
+M:=\resp(A,c,0),\qquad d:=A\delta,\qquad S:=\pCov(T,A,Q,c),\\
+N:=\sum_{j=1}^{T}\bCov\bigl(Q,\resp(A,c,j)\bigr).
+\end{gathered}
+\]
+Then $S=\bCov(Q,M)+N$ by Definition~\ref{def:path}; $S\succ0$ by Theorem~\ref{thm:pathcov}; and $N\succeq0$ as a sum of positive semidefinite matrices. The conclusion is exactly the displayed inequality.
+\end{proof}
+
+\begin{remark}[Reading]\label{rem:path-reading}
+Write $M:=\resp(A,c,0)$ and $d:=A\delta$, so that $\pShift=Md$ by Theorem~\ref{thm:pathshift}, and put $S_0:=\bCov(Q,M)$ and $S:=\pCov(T,A,Q,c)=S_0+N\succ0$ (Theorem~\ref{thm:pathcov}), where $N:=\sum_{j=1}^{T}\bCov\bigl(Q,\resp(A,c,j)\bigr)\succeq0$. The matrix $S_0=MQM^{\top}$ need not be invertible. Since $Q\succ0$, the quadratic form $v^{\top}S_0v=(M^{\top}v)^{\top}Q(M^{\top}v)$ vanishes on a vector $v$ exactly when $M^{\top}v=0$; hence $S_0$ is singular exactly when $M$ does not have full row rank, that is, when its rows are linearly dependent ($\ker M^{\top}\ne\{0\}$). The right kernel $\ker M\subseteq\mathbb R^n$ is a different object: it consists of the state directions $d$ that the observation misses entirely, $Md=0$, and it can be nonzero even when $S_0\succ0$ (for $M=(1,0)\in\mathbb R^{1\times2}$ and $Q=I_2$, $\ker M=\operatorname{span}\{(0,1)\}$ while $S_0=1$). For $T=1$ and scalar $A=Q=c=\delta=1$ one has $M=(1,1)^{\top}$, which is injective ($\ker M=\{0\}$) but has rank $1<2$; hence $\det S_0=0$, and the ordinary inverse energy $\ener(S_0,Md)$ is not defined. For a positive semidefinite $S_0\in\mathbb R^{(T+1)\times(T+1)}$ and $m\in\mathbb R^{T+1}$ we therefore use the variational energy
+\[
+\ener^{\dagger}(S_0,m)\;:=\;\sup_{v\in\mathbb R^{T+1}}\bigl(2v^{\top}m-v^{\top}S_0v\bigr)\;\in\;[0,\infty].
+\]
+If $S_0\succ0$ the supremum is attained at $v=S_0^{-1}m$, so $\ener^{\dagger}(S_0,m)=\ener(S_0,m)$; if $S_0\succeq0$ and $m\in\operatorname{ran}S_0$, it equals the Moore--Penrose energy $m^{\top}S_0^{+}m$. By the null-space computation above, $\ker S_0=\ker M^{\top}$, so $\operatorname{ran}S_0=(\ker S_0)^{\perp}=\operatorname{ran}M$. In particular $Md\in\operatorname{ran}S_0$, so $\ener^{\dagger}(S_0,Md)$ is finite.
+
+With these definitions, $S\succeq S_0$ gives $\ener(S,Md)=\ener^{\dagger}(S,Md)\le\ener^{\dagger}(S_0,Md)$ term by term in the supremum, and for every $v$, with $u:=M^{\top}v$,
+\[
+2v^{\top}Md-v^{\top}S_0v=2u^{\top}d-u^{\top}Qu=\ener(Q,d)-(u-Q^{-1}d)^{\top}Q(u-Q^{-1}d)\le\ener(Q,d),
+\]
+so $\ener^{\dagger}(S_0,Md)\le\ener(Q,d)$. Combining the two comparisons,
+\begin{equation}\label{eq:path-chain}
+\ener\bigl(\pCov(T,A,Q,c),\pShift\bigr)\;\le\;\ener^{\dagger}\bigl(S_0,Md\bigr)\;\le\;\ener(Q,A\delta).
+\end{equation}
+Both inequalities are human corollaries of the variational identity and the completion of squares displayed above; Theorem~\ref{thm:pathbound} states the outer inequality directly. The left-hand inequality is the effect of the additive covariance $N$: relative to the same noiseless stacked response, the noise can only reduce the Mahalanobis energy, never increase it. The right-hand comparison with the complete state perturbation is the $N=0$ completion of squares; the right kernel of $M$ may be nonzero. The ordinary-inverse form $\ener(S_0,Md)$ is available when $M$ has full row rank, which makes $S_0\succ0$. In the scalar example above, $S_0=\begin{psmallmatrix}1&1\\1&1\end{psmallmatrix}$, $S=\begin{psmallmatrix}1&1\\1&2\end{psmallmatrix}$ and $M=Md=(1,1)^{\top}$, so $\ener(S,Md)=1=\ener^{\dagger}(S_0,Md)=\ener(Q,A\delta)$: the noisy path loses nothing here, and the middle term is finite although $S_0$ is singular.
+
+In particular the noisy path is not at least as informative as the noiseless vector $M x_0$. Indeed, for $T=1$, $Q=I_2$, $A$ the coordinate swap, $c=(1,0)$ and $d=A\delta=(0,1)$, one has $M=I_2$, $\pCov=\operatorname{diag}(1,2)$, and energy $1/2$ for the noisy path against $1$ for the noiseless response. (The path can have larger energy than its own first observation $y_0$, whose shift vanishes in this example, but that compares $Md$ with a linear projection of it, not with the noiseless vector $M x_0$.)
+
+Theorem~\ref{thm:pathcov} says that no nonzero linear combination of the outputs is deterministic under the stated noise model. It does not say that every initial-state direction is identifiable or carries positive shift energy: the state directions invisible to the path are $d\in\ker M$. In the parameter $\delta$, the path shift vanishes exactly when $A\delta\in\ker M$, that is, when $\delta\in\ker(MA)$. Both facts assume only $Q\succ0$ and $c\ne0$, with no stability or normality hypothesis on $A$. The matrix identities do not assume Gaussianity either. To read the energies as divergences, write $D(\cdot\,\|\,\cdot)$ for relative entropy in nats (natural logarithms). Let the innovations (including the time-zero disturbance, of covariance $Q$) be jointly Gaussian with the same covariance under the two hypotheses, which differ only by the mean shift $d$ of the time-zero disturbance, and take the baseline means to be zero (for a common baseline mean $m$, replace $z_0$ by $z_0-m$). Observe the path through the common linear channel
+\[
+y=Mz_0+\zeta,\qquad \zeta:=\sum_{j=1}^{T}\resp(A,c,j)z_j\sim N(0,N)\ \text{ independent of } z_0,
+\]
+where $z_1,\dots,z_T$ are jointly Gaussian and uncorrelated with $z_0$ and with each other. Let $P_d$ be the law of $(z_0,y)$ when $z_0\sim N(d,Q)$ and $P_0$ its law when $z_0\sim N(0,Q)$. The two state marginals are mutually absolutely continuous, and the conditional law of $y$ given $z_0$ is the same under both hypotheses; hence $P_d$ and $P_0$ are mutually absolutely continuous, and integrating first in this common transition kernel $\kappa(z,dy)$ gives
+\[
+P_d(A)=\int\!\!\int \mathbf{1}_A(z,y)\,\kappa(z,dy)\,\frac{dN(d,Q)}{dN(0,Q)}(z)\,N(0,Q)(dz)=\int_A \frac{dN(d,Q)}{dN(0,Q)}(z_0)\,dP_0,
+\]
+so $\frac{dP_d}{dP_0}(z_0,y)=\frac{dN(d,Q)}{dN(0,Q)}(z_0)\allowbreak=\exp\bigl(z_0^{\top}Q^{-1}d-\tfrac12 d^{\top}Q^{-1}d\bigr)$. No density of $\zeta$ is needed, so the argument covers degenerate noise; the joint law of $(z_0,y)$ can indeed be singular even when $Q\succ0$ and $S\succ0$, since $y_0=c^{\top}z_0$ exactly. Then $\ener(Q,d)=2D\bigl(N(d,Q)\,\|\,N(0,Q)\bigr)$ is twice the divergence of the state pair, while $\ener(S,Md)=2D\bigl(N(Md,S)\,\|\,N(0,S)\bigr)$ is twice the divergence of the output pair; the deficit $\ener(Q,d)-\ener(S,Md)$ is twice the \emph{difference} of these two divergences, not twice the output divergence. The relative-entropy chain rule for standard Borel alphabets \cite[\S5.3, Eq.~(5.17), Theorem~5.3.1]{Gray2011} (for finite alphabets, \cite[Theorem~2.5.3]{CoverThomas2006}) applied to $(z_0,y)$ in the two possible orders, conditioning first on $z_0$ and first on $y$, gives, with $P_d^Y=N(Md,S)$ and $P_0^Y=N(0,S)$,
+\[
+D(P_d\,\|\,P_0)=D\bigl(N(d,Q)\,\|\,N(0,Q)\bigr)=D(P_d^Y\,\|\,P_0^Y)+E_{Y\sim P_d^Y}\,D\bigl(P_d(dz_0\,|\,Y)\,\|\,P_0(dz_0\,|\,Y)\bigr),
+\]
+because in the first order the channel contributes nothing: the conditional law of $y$ given $z_0$ is the same under $P_d$ and $P_0$. Hence the deficit equals twice the expected conditional divergence between the state laws given the output. In the singular example above the deficit vanishes while the output divergence is $1/2$ nats. This reading lies outside the Lean statements, which are matrix identities.
+\end{remark}
+
+\begin{remark}[Formal statements]\label{rem:horizon-formal}
+The statements are the Lean theorems of the horizon and zero-loss workspaces:
+\begin{itemize}[leftmargin=*,itemsep=1pt,topsep=2pt]\raggedright
+\item Theorem~\ref{thm:deficit}: \texttt{BabelHorizon.information\_\allowbreak{}deficit};
+\item Theorem~\ref{thm:infobound}: \texttt{BabelHorizon.information\_\allowbreak{}bound};
+\item Theorem~\ref{thm:zeroloss}: \texttt{BabelZeroLoss.zero\_\allowbreak{}loss\_\allowbreak{}iff} (\texttt{babel-zero-loss});
+\item Theorem~\ref{thm:pathcov}: \texttt{BabelHorizon.pathCov\_\allowbreak{}posDef};
+\item Theorem~\ref{thm:pathshift}: \texttt{BabelHorizon.pathShift\_\allowbreak{}first};
+\item Theorem~\ref{thm:pathbound}: \texttt{BabelHorizon.path\_\allowbreak{}information\_\allowbreak{}bound} (\texttt{babel-horizon}).
+\end{itemize}
+\end{remark}
+
+\section{Formal verification}\label{sec:verification}
+
+\subsection{What was checked}
+
+Every numbered theorem of Sections~\ref{sec:finite}--\ref{sec:horizon} corresponds to a Lean~4 statement \cite{deMouraUllrich2021,mathlib2020}, as do all numbered propositions, lemmas and corollaries except Proposition~\ref{prop:attain} (attainment), Lemma~\ref{lem:closed-forms} (closed forms), Remark~\ref{rem:hitting-times} (hitting times), the appendix table, and the companion evaluations and counterexamples explicitly marked as such. The formalisation is organised in eleven workspaces. Each workspace carries a file \texttt{Challenge.lean} with the target statements, and a solution module \texttt{Main} whose declarations have the same names and types; the two are compared by a comparator that builds the solution, checks the named target theorems against the statements of the challenge file, and replays the proof terms through six kernel checks: the Lean default kernel, the paranoid \texttt{leanchecker} kernel, \texttt{lean4lean}, \texttt{nanoda}, \texttt{con-leche} and \texttt{con-ron}. All eleven workspaces have an accepted record. The toolchain is Lean \texttt{v4.35.0} with Mathlib at commit \texttt{56a0058}.
+
+Figure~\ref{fig:arch} sketches the architecture of the eleven workspaces, and Table~\ref{tab:records} gives the record of each workspace: the SHA-256 of \texttt{Challenge.lean}, the SHA-256 of \texttt{src/Main.lean}, the record number of the accepted verification together with the six kernel checks, the size of the solution closure (the module \texttt{Main} and its imports, in files and lines), and the number of declarations checked by the \texttt{lean4lean} kernel. Table~\ref{tab:targets} lists the pinned target statements of each challenge file. The recorded solution hashes are hashes of the file \texttt{src/Main.lean} alone; they are not export-file or workspace-tree hashes.
+
+\begin{table}[H]
+\centering
+\caption{Verification records. ``ver.'' is the number of the accepted verification record; each such record lists the six kernel checks \emph{nanoda, lean-default, leanchecker-paranoid, lean4lean, con-leche, con-ron} as accepting. \emph{closure} is files/lines of the solution closure (the module \texttt{Main} and its imports, excluding \texttt{Challenge.lean}); \emph{decls} is the declaration count checked by \texttt{lean4lean}. The challenge hash is the SHA-256 of \texttt{Challenge.lean}; the solution hash is the SHA-256 of \texttt{src/Main.lean}. Hashes are split into four blocks of sixteen hexadecimal digits.}
+\label{tab:records}
+\scriptsize
+\begin{tabular}{@{}>{\raggedright\arraybackslash}p{2.75cm}>{\raggedright\arraybackslash}p{4.05cm}>{\raggedright\arraybackslash}p{4.05cm}>{\raggedright\arraybackslash}p{0.62cm}>{\raggedright\arraybackslash}p{0.80cm}>{\raggedright\arraybackslash}p{0.90cm}@{}}
+\toprule
+Workspace & Challenge SHA-256 & \texttt{Main} SHA-256 & ver. & clos. & decls \\
+\midrule
+\texttt{sharkquant-\allowbreak babel-\allowbreak v8-\allowbreak identifiability} & \texttt{948cd8fc5a54a4e5}\allowbreak\texttt{0ed9ffc2b6bdef4e}\allowbreak\texttt{72e2444f13c15533}\allowbreak\texttt{3ae3858df7961ef7} & \texttt{9fbf1fc678913a02}\allowbreak\texttt{867d825f43210534}\allowbreak\texttt{20d143639fe2c04b}\allowbreak\texttt{d14607eb625b510a} & 82 & 7/216 & 10945 \\
+\texttt{babel-\allowbreak sharp-\allowbreak kr-\allowbreak v3} & \texttt{4ac803aee10885e0}\allowbreak\texttt{635df1d2a8c5c5f5}\allowbreak\texttt{a52958fcf1288afe}\allowbreak\texttt{228fb078ab145166} & \texttt{4ac803aee10885e0}\allowbreak\texttt{635df1d2a8c5c5f5}\allowbreak\texttt{a52958fcf1288afe}\allowbreak\texttt{228fb078ab145166} & 135 & 1/216 & 39293 \\
+\texttt{babel-\allowbreak gaussian} & \texttt{97a64029608be94e}\allowbreak\texttt{e32b81b85d348787}\allowbreak\texttt{7f30a7f2f27ebaa2}\allowbreak\texttt{04724010dfb12429} & \texttt{fd6c70045a9564d2}\allowbreak\texttt{3f247c2cf586ab2c}\allowbreak\texttt{a9dd1c5751e07d92}\allowbreak\texttt{1ab5cf2614ca314b} & 137 & 3/400 & 40667 \\
+\texttt{babel-\allowbreak tilt-\allowbreak v2} & \texttt{4bc6ecb8643a628f}\allowbreak\texttt{18d07b3aa864a47d}\allowbreak\texttt{76a0d73c69fe21e4}\allowbreak\texttt{e6d01a0341b8b7e2} & \texttt{58a59bc5f6b91e36}\allowbreak\texttt{85432cdd886d8a37}\allowbreak\texttt{98934d8d1fe4832d}\allowbreak\texttt{a44434eab9ea952a} & 138 & 2/62 & 12751 \\
+\texttt{babel-\allowbreak face} & \texttt{2945d61be9d2564e}\allowbreak\texttt{1e199ddc1d147d6a}\allowbreak\texttt{3b51d1b12d911190}\allowbreak\texttt{c8ceb506be9f0af3} & \texttt{34c9f68297ccd949}\allowbreak\texttt{546aebda6c771066}\allowbreak\texttt{87b2a343badba144}\allowbreak\texttt{65e53d0a5810d851} & 140 & 3/301 & 39301 \\
+\texttt{babel-\allowbreak curvature} & \texttt{25f736dc0f78223c}\allowbreak\texttt{173fd32ec4508488}\allowbreak\texttt{17ee771c02a8eb4c}\allowbreak\texttt{c38e023ee3565717} & \texttt{26ceceb22c3ecfbd}\allowbreak\texttt{322d5d4835ea8b49}\allowbreak\texttt{019a05ec34fa1ae6}\allowbreak\texttt{d45e1afb890c8a83} & 141 & 1/168 & 25151 \\
+\texttt{babel-\allowbreak horizon} & \texttt{481d0874e941d4e6}\allowbreak\texttt{8dec57a77a1b80b8}\allowbreak\texttt{764cf7e10b2d0850}\allowbreak\texttt{6ebe816e1261ac43} & \texttt{2227fa1d5bb3c06a}\allowbreak\texttt{1b042d6bb325902e}\allowbreak\texttt{c49cfb5bfa314117}\allowbreak\texttt{3f46b57bbefe45b3} & 142 & 2/164 & 18912 \\
+\texttt{babel-\allowbreak zero-\allowbreak loss} & \texttt{db9920edb72e6bca}\allowbreak\texttt{dbec8dc28999f384}\allowbreak\texttt{4101678d5ba90cee}\allowbreak\texttt{9ca32d474e264fb9} & \texttt{e8cdbc88a5ccb039}\allowbreak\texttt{14c047fa09568a06}\allowbreak\texttt{9fdb0b245e0e2ed6}\allowbreak\texttt{a4cc171d8a2c44a5} & 143 & 1/96 & 16534 \\
+\texttt{sharkquant-\allowbreak babel-\allowbreak v9-\allowbreak general} & \texttt{c1eee08d7f4fb7fe}\allowbreak\texttt{73fdb5181d4e7de1}\allowbreak\texttt{8bbbbe5832c6b6a7}\allowbreak\texttt{9ef143ad119cd609} & \texttt{1f6d5845a7c92804}\allowbreak\texttt{e02a676ab4eb2f2e}\allowbreak\texttt{62695a0e8bb997b5}\allowbreak\texttt{7cdb6836226ab5b2} & 118 & 1/47 & 10569 \\
+\texttt{babel-\allowbreak gaussian-\allowbreak mixture-\allowbreak sharp} & \texttt{c44d4b68b92cce36}\allowbreak\texttt{a1fbdc18b98616d6}\allowbreak\texttt{c8421291c05aeb2d}\allowbreak\texttt{b1a86b4c6cfc0d7a} & \texttt{cba16e933311b621}\allowbreak\texttt{c388571bbeeda449}\allowbreak\texttt{3811342fb8e9284b}\allowbreak\texttt{8cbd0cea7387e316} & 144 & 2/374 & 39779 \\
+\texttt{babel-\allowbreak gaussian-\allowbreak mixture-\allowbreak optimal} & \texttt{64eddca221dd68d7}\allowbreak\texttt{db4ad5d8951bc17b}\allowbreak\texttt{d033129991e837d9}\allowbreak\texttt{01df2a2169d5bc14} & \texttt{b5ac16be05d6d585}\allowbreak\texttt{3e4bb711d8f91667}\allowbreak\texttt{239bf3693838b19d}\allowbreak\texttt{f1688c4f8ce57239} & 145 & 1/175 & 27039 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{table}[H]
+\centering
+\caption{Pinned target statements of the eleven challenge files, in the exact names of the formal statements.}
+\label{tab:targets}
+\scriptsize
+\begin{tabular}{@{}>{\raggedright\arraybackslash}p{3.05cm}>{\raggedright\arraybackslash}p{12.1cm}@{}}
+\toprule
+Workspace & Pinned targets \\
+\midrule
+\texttt{sharkquant-\allowbreak babel-\allowbreak v8-\allowbreak identifiability} & \texttt{path\ub space\ub card},\ \texttt{first\ub passage\ub L\ub zero},\ \texttt{first\ub passage\ub H\ub eleven},\ \texttt{probability\ub estimation\ub minimax\ub lower\ub bound},\ \texttt{probability\ub estimation\ub minimax\ub attained} \\
+\texttt{babel-\allowbreak sharp-\allowbreak kr-\allowbreak v3} & \texttt{BabelScalar.scalar\ub K},\ \texttt{BabelScalar.scalar\ub K\ub optimal} \\
+\texttt{babel-\allowbreak gaussian} & \texttt{BabelScalar.scalar\ub K},\ \texttt{BabelScalar.scalar\ub K\ub optimal},\ \texttt{BabelGaussian.weighted\ub face\ub gap},\ \texttt{BabelGaussian.mixed\ub sign\ub face\ub gap} \\
+\texttt{babel-\allowbreak tilt-\allowbreak v2} & \texttt{BabelTilt.q\ub tilt},\ \texttt{BabelTilt.kernel\ub tilt} \\
+\texttt{babel-\allowbreak face} & \texttt{BabelScalar.scalar\ub K},\ \texttt{BabelScalar.scalar\ub K\ub optimal},\ \texttt{BabelFace.face\ub K} \\
+\texttt{babel-\allowbreak curvature} & \texttt{BabelGaussianCurv.gaussian\ub face\ub convexity} \\
+\texttt{babel-\allowbreak horizon} & \texttt{BabelHorizon.information\ub deficit},\ \texttt{BabelHorizon.information\ub bound},\ \texttt{BabelHorizon.pathCov\ub posDef},\ \texttt{BabelHorizon.pathShift\ub first},\ \texttt{BabelHorizon.path\ub information\ub bound} \\
+\texttt{babel-\allowbreak zero-\allowbreak loss} & \texttt{BabelZeroLoss.zero\ub loss\ub iff} \\
+\texttt{sharkquant-\allowbreak babel-\allowbreak v9-\allowbreak general} & \texttt{finite\ub experiment\ub max\ub squared\ub error\ub lower\ub bound} \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[H]
+\centering
+% Figure 3: architecture of the nine verified workspaces.
+\begin{tikzpicture}[x=1cm,y=1cm]
+\node[blk,text width=4.25cm] (w1) at (2.62,6.45) {\textbf{sharkquant-\allowbreak babel-\allowbreak v9-\allowbreak general}\\ 1 pinned target\\ two-point bound (\S2); library: finite family, horizon};
+\node[blk,text width=4.25cm] (w2) at (7.67,6.45) {\textbf{sharkquant-\allowbreak babel-\allowbreak v8-\allowbreak identifiability}\\ 5 pinned targets\\ Theorem~\ref{thm:main} (i)--(v); library: orbits, affine restoration};
+\node[blk,text width=4.25cm] (w3) at (12.72,6.45) {\textbf{babel-\allowbreak sharp-\allowbreak kr-\allowbreak v3}\\ 2 pinned targets\\ scalar $K(r)$ inequality and optimality (\S6)};
+\node[blk,text width=4.25cm] (w4) at (2.62,4.80) {\textbf{babel-\allowbreak gaussian}\\ 4 pinned targets\\ weighted and mixed-sign face gaps (\S6)};
+\node[blk,text width=4.25cm] (w5) at (7.67,4.80) {\textbf{babel-\allowbreak tilt-\allowbreak v2}\\ 2 pinned targets\\ quadratic and kernel tilt identities (\S6)};
+\node[blk,text width=4.25cm] (w6) at (12.72,4.80) {\textbf{babel-\allowbreak face}\\ 3 pinned targets\\ scalar bound; boundary face \texttt{face\_\allowbreak{}K} (\S6)};
+\node[blk,text width=4.25cm] (w7) at (2.62,3.15) {\textbf{babel-\allowbreak curvature}\\ 1 pinned target\\ Gaussian face convexity (\S6)};
+\node[blk,text width=4.25cm] (w8) at (7.67,3.15) {\textbf{babel-\allowbreak horizon}\\ 5 pinned targets\\ deficit, energy bound, path covariance, shift, path bound (\S7)};
+\node[blk,text width=4.25cm] (w9) at (12.72,3.15) {\textbf{babel-\allowbreak zero-\allowbreak loss}\\ 1 pinned target\\ zero-loss criterion (\S7)};
+\end{tikzpicture}
+\caption{The nine verified workspaces. Each box is an independent Lean~4 project with its own target statements, solution module and accepted verification record; the box lists the number of target statements of its target file and the section of the paper they support. No arrows are drawn: each workspace is checked against its own target file only, and no proof dependence across workspaces is asserted.}
+\label{fig:arch}
+\end{figure}
+
+\subsection{Axioms and supplementary statements}
+
+For every pinned target theorem, and for every further library statement quoted in this paper, the command \texttt{\#print axioms} returns exactly the three standard axioms \texttt{propext}, \texttt{Classical.choice} and \texttt{Quot.sound}. In each workspace this is checked by building the target module with \texttt{lake build} and compiling a short file of the form
+\begin{verbatim}
+import Main
+#print axioms path_space_card
+\end{verbatim}
+with \texttt{lake env lean}. In the V9 workspace the import line must be \texttt{import Main} (Remark~\ref{rem:v9-aux}). The probe files are in the paper directory of the main workspace: \texttt{tools/check\_\allowbreak{}axioms.lean} for the five pinned targets and \texttt{tools/check\_\allowbreak{}axioms\_\allowbreak{}supp.lean} for the auxiliary library statements not on the \texttt{Main} import chain (including \texttt{final\_\allowbreak{}state\_\allowbreak{}collision\_\allowbreak{}at\_\allowbreak{}one}). A fresh default \texttt{lake build} succeeds in all eleven workspaces; the V9 auxiliary \texttt{sorry} has been repaired in the release revision (the checked two-point proof is used in \texttt{Lemmas/Finite.lean}), so the default build is clean. Default-build success and absence of unsound declarations are separate checks; only the latter is claimed here, and only for the named theorems under the stated import.
+
+\begin{remark}[The V9 module and its auxiliary library]\label{rem:v9-aux}
+In the V9 workspace the verified module is \texttt{Main}, a self-contained file of 47 lines; it defines the event probability and proves the two-point bound \texttt{finite\_\allowbreak{}experiment\_\allowbreak{}max\_\allowbreak{}squared\_\allowbreak{}error\_\allowbreak{}lower\_\allowbreak{}bound} together with the finite-family and horizon forms \texttt{babel\_\allowbreak{}general\_\allowbreak{}minimax} and \texttt{babel\_\allowbreak{}horizon\_\allowbreak{}minimax}. In the release revision the duplicate auxiliary \texttt{Lemmas/Finite.lean} has its placeholder replaced by the checked two-point proof, and \texttt{Lemmas/BabelGeneral.lean} builds against it; a fresh \texttt{lake build} completes successfully with no \texttt{sorry} or \texttt{admit} in the V9 source tree. The historical accepted verification artifact remains preserved. The supported import for axiom checks remains \texttt{import Main}; under it the three theorems depend only on the three standard axioms.\end{remark}
+
+\begin{remark}[The main workspace and its auxiliary files]\label{rem:main-aux}
+In the main workspace the verified import closure of \texttt{Main} consists of \texttt{Main} (45 lines) and six files of \texttt{Lemmas} (171 lines in total, so 216 lines over seven files): the stability, maximal-stability, divergence, counterexample, positive-instability and V8-stability modules. The workspace additionally contains auxiliary files which are not imported by \texttt{Main}: the affine restoration file, the baseline and collision files, the first-passage probability file, and the four-step expansion file. We checked all of them separately with \texttt{\#print axioms}; every theorem quoted in this paper is axiom-clean. The directory also contains a stray duplicate of one auxiliary file under a misspelled subdirectory and two pairs of overlapping auxiliary files; none of them is on the closure and none is quoted here beyond the checked statements.
+\end{remark}
+
+\subsection{How the paper and the formal statements correspond}
+
+Table~\ref{tab:correspondence} lists, for each display statement of the paper, the Lean name of its formal counterpart. Statements marked ``pinned'' are target statements of a challenge file; ``library'' statements are kernel-checked theorems of a verified module that are not among the targets; statements marked ``companion'' are proved in this paper or evaluated here and have no formal counterpart.
+
+\begin{table}[htbp]
+\centering
+\caption{Correspondence between the display statements of the paper and their formal counterparts. ``P'' = pinned target statement, ``L'' = verified library statement, ``C'' = companion (proved or computed here, not formalised).}
+\label{tab:correspondence}
+\scriptsize
+\renewcommand{\arraystretch}{0.78}
+\begin{tabular}{@{}>{\raggedright\arraybackslash}p{1.75cm}>{\raggedright\arraybackslash}p{4.25cm}>{\raggedright\arraybackslash}p{5.7cm}>{\raggedright\arraybackslash}p{0.5cm}@{}}
+\toprule
+Paper & Statement (short) & Lean name & \\
+\midrule
+Thm.~\ref{thm:main} & main theorem, (i)--(v) & \texttt{path\ub space\ub card}, \texttt{first\ub passage\ub L\ub zero}, \texttt{first\ub passage\ub H\ub eleven}, \texttt{probability\ub estimation\ub minimax\ub lower\ub bound}, \texttt{probability\ub estimation\ub minimax\ub attained} & P \\
+Thm.~\ref{thm:twopoint} & two-point bound & \texttt{finite\ub experiment\ub max\ub squared\ub error\ub lower\ub bound} & P \\
+Thm.~\ref{thm:general} & finite family & \texttt{babel\ub general\ub minimax} & L \\
+Thm.~\ref{thm:horizon} & horizon form & \texttt{babel\ub horizon\ub minimax} & L \\
+Lem.~\ref{lem:expansion} & four-step expansion & \texttt{final\ub state\ub expansion} & L \\
+Lem.~\ref{lem:closed-forms} & closed forms & (derived from Lemma~\ref{lem:expansion}) & C \\
+Prop.~\ref{prop:baseline-injective} & baseline injectivity & \texttt{baseline\ub final\ub state\ub injective}, \texttt{baseline\ub trajectory\ub injective} & L \\
+Prop.~\ref{prop:degenerate} & three-step degeneracy & \texttt{baseline\ub first\ub three\ub states\ub degenerate} & L \\
+Prop.~\ref{prop:collisions} & terminal collisions & \texttt{final\ub state\ub collision\ub at\ub one}, \texttt{final\ub state\ub collision\ub at\ub zero}, \texttt{final\ub state\ub collision\ub at\ub minus\ub one} & L \\
+Prop.~\ref{prop:baseline-law} & baseline law equivalence & \texttt{baseline\ub coefficient\ub equality}, \texttt{baseline\ub process\ub law\ub equivalence} & L \\
+Prop.~\ref{prop:intervention-sep} & intervention separation & \texttt{intervention\ub pathwise\ub not\ub equivalent} & L \\
+Prop.~\ref{prop:probs} & first-passage probabilities & \texttt{first\ub passage\ub L\ub probability}, \texttt{first\ub passage\ub H\ub probability} & L \\
+Thm.~\ref{thm:invariant-ball} & invariant ball & \texttt{disturbedOrbit\ub abs\ub le\ub of\ub abs\ub lt\ub one} & L \\
+Cor.~\ref{cor:max-ball} & uniform invariant radius & \texttt{disturbedOrbit\ub abs\ub le\ub max\ub of\ub abs\ub lt\ub one} & L \\
+Thm.~\ref{thm:unbounded} & divergence & \texttt{disturbedOrbit\ub unbounded\ub of\ub abs\ub gt\ub one\ub zero\ub disturbance} & L \\
+Prop.~\ref{prop:v8-orbits} & V8 orbits & \texttt{v8\ub L\ub constant\ub disturbance\ub orbit\ub fixed}, \texttt{v8\ub L\ub unit\ub interval\ub invariant}, \texttt{v8\ub H\ub negative\ub disturbance\ub orbit\ub fixed}, \texttt{v8\ub H\ub positive\ub disturbance\ub first\ub values}, \texttt{v8\ub H\ub positive\ub disturbance\ub unbounded}, \texttt{v8\ub H\ub bounded\ub counterexample} & L \\
+Thms.~\ref{thm:affine-ident}--\ref{thm:one-point} & affine restoration & \texttt{affine\ub identifiable\ub of\ub two\ub points}, \texttt{affine\ub observability\ub matrix\ub det\ub ne\ub zero\ub iff}, \texttt{affine\ub restoration\ub of\ub distinct\ub point}, \texttt{one\ub point\ub redundant\ub affine\ub observations} & L \\
+Prop.~\ref{thm:affine-v8} & V8 clean values & \texttt{v8\ub intervention\ub clean\ub distinguishes}, \texttt{v8\ub baseline\ub observation\ub redundant} & L \\
+Prop.~\ref{prop:qtilt}--\ref{prop:ktilt} & tilt identities & \texttt{BabelTilt.q\ub tilt}, \texttt{BabelTilt.kernel\ub tilt} & P \\
+Prop.~\ref{prop:logtilt} & log-tilt convexity & \texttt{BabelFace.log\ub tilt\ub convex}, \texttt{BabelGaussianCurv.log\ub tilt\ub convex} & L \\
+Prop.~\ref{prop:gaussconv} & face convexity & \texttt{BabelGaussianCurv.gaussian\ub face\ub convexity} & P \\
+Lem.~\ref{lem:cheb} & opposite order & \texttt{BabelScalar.opposite\ub order} (private) & L \\
+Thm.~\ref{thm:scalarK}--\ref{thm:scalarKopt} & scalar $K(r)$ & \texttt{BabelScalar.scalar\ub K}, \texttt{BabelScalar.scalar\ub K\ub optimal} & P \\
+Thm.~\ref{thm:scalarK} (proof) & tilt-bound helper & \texttt{BabelScalar.tilt\ub bound} & L \\
+Prop.~\ref{thm:positive} & positive face & \texttt{BabelGaussian.scalar\ub on\ub positive} & L \\
+Thm.~\ref{thm:weighted}--\ref{thm:mixed} & weighted, mixed-sign gaps & \texttt{BabelGaussian.weighted\ub face\ub gap}, \texttt{BabelGaussian.mixed\ub sign\ub face\ub gap} & P \\
+Thm.~\ref{thm:deficit}--\ref{thm:zeroloss} & deficit, bound, zero loss & \texttt{BabelHorizon.information\ub deficit}, \texttt{BabelHorizon.information\ub bound}, \texttt{BabelZeroLoss.zero\ub loss\ub iff} & P \\
+Thm.~\ref{thm:pathcov}--\ref{thm:pathbound} & path covariance, shift, bound & \texttt{BabelHorizon.pathCov\ub posDef}, \texttt{BabelHorizon.pathShift\ub first}, \texttt{BabelHorizon.path\ub information\ub bound} & P \\
+Prop.~\ref{prop:attain}, Rem.~\ref{rem:reading}, \ref{rem:general-trivial}, \ref{rem:exact} & attainment; common-law expected risk; diameter corollary; constant-estimate risk & (human corollaries of Thms.~\ref{thm:twopoint}, \ref{thm:general}) & C \\
+Rem.~\ref{rem:weight-status}, \ref{rem:hitting-times}, Tab.~\ref{tab:Kr}, App.~\ref{app:table} & weight classification; hitting times; values of $K(r)$; sixteen orbits & (human proof; exact-arithmetic evaluation) & C \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{remark}[Provenance]\label{rem:provenance}
+The hashes, record numbers and declaration counts of Table~\ref{tab:records} are those of the accepted verification records of the project, dated 23 December 2026; the line counts were read from the source trees on the same day, and the kernel replays were repeated for this paper with the toolchain listed above.
+\end{remark}
+
+\section{Discussion}\label{sec:discussion}
+
+The paper has combined three levels of a single question. At the finite level the two-point bound gives an exact error floor in terms of the gap between two event probabilities, attained at the midpoint. At the level of the four-step model the floor is computed: the invariant cap at $c=3/4$, the signed-binary closed form at $c=5/4$, and the affine geometry of the clean observations at $1/2$ and $3/2$ account for the numbers $0$, $11/16$ and $(11/32)^2$. At the smooth level the same geometry appears as a curvature bound: the bump $\bump(R,t)=R^2t(1-t)/2$ is the curvature correction in the Gaussian tilt exponent, and the sharp constant $K(r)$ measures the largest factor by which the exponential integral can exceed its chord interpolation under the two-sided shape hypothesis. The linear-Gaussian block completes the picture with an exact deficit identity: information can only be lost, the loss is a sum of two quadratic forms, nonnegative in the positive-semidefinite setting, and it vanishes exactly when the target is carried by the row space of $M$ through directions the noise annihilates.
+
+Three structural observations tie the blocks together.
+
+\begin{itemize}[leftmargin=*,itemsep=2pt,topsep=3pt]
+\item \emph{One observation never identifies; two do.} The observability determinant $y-x$ of Section~\ref{sec:restoration} and the baseline degeneracy of Proposition~\ref{prop:degenerate} are the same phenomenon at different resolutions: one scalar evaluation of a linear response leaves a free slope, and the first three states of the baseline recursion leave the last sign free. The terminal state $x_4$ at the baseline $c=1/2$ is injective precisely because the weights $2^{i-4}$ form a binary basis. At baseline, however, one terminal scalar already determines the whole noise path (Proposition~\ref{prop:baseline-injective}); recovering a noise path and recovering an affine response map are different identification problems, and only the second needs two clean observations.
+\item \emph{Tuning, not the sign of the forcing.} The invariant-ball argument of Section~\ref{sec:orbits} needs only $|c|<1$ and a bound on the forcing. For $|c|>1$ the two constant forcings of Proposition~\ref{prop:v8-orbits} behave differently: the negative one pins the orbit at the fixed point $1$, the positive one diverges. But the criterion is exact tuning, not the sign: at $c=5/4$ the forcing $-1/8$, of the same sign as $-1/4$, has fixed point $1/2$ and its orbit from $1$ diverges (Remark~\ref{rem:sign}). The first-passage count at $c=5/4$ is not produced by mixed signs either: the all-positive path $1111$ reaches $17/8$ at step $2$, and all sixteen paths reach level $2$ by step $8$ once the horizon restriction is dropped (Remark~\ref{rem:horizon-restriction}).
+\item \emph{The bump is the curvature budget.} $\Shape(r,f)$ says that $f$ is concave and that its deficit against $\bump(r,\cdot)$ is convex; this implies the chord inequality \eqref{eq:shape-ineq} with the parabolic band of height $r^2/8$, but not conversely (\S\ref{sec:gauss}). The Gaussian tilt produces exactly the convexity half of the deficit, and $K(r)$ is the cost of the whole band, reached by the pure bump.
+\end{itemize}
+
+Several questions are left open by the present results.
+
+\begin{enumerate}[label=(\Alph*),leftmargin=*,itemsep=2pt,topsep=3pt]
+\item \emph{Minimax risk with an observation partition.} For constant estimates the exact value is $\bigl(\operatorname{diam}\{p_k\}/2\bigr)^2$ (Remark~\ref{rem:exact}, a human corollary). For an estimator that depends on a partition of $\Omega$, only the pointwise statement is available here: on each part of positive probability on which the estimator is constant, the two-point bound bounds the worst-case squared error against the conditional probabilities of that part below by the squared half-diameter of their set. This is a worst-case bound against the conditional extremes, not the observed loss of every estimator, and averaging over hypotheses and over parts in either order is a different problem (see the counterexample of Remark~\ref{rem:reading}) and is not treated.
+\item \emph{Noisy restoration.} Theorem~\ref{thm:affine-ident} is the two-point case of the Vandermonde count ($d+1$ points for degree $d$). A quantitative version, in which the observations are noisy and one asks for the minimal worst-case error as a function of the design, is not treated.
+\item \emph{Instantiating the shape hypothesis.} Proposition~\ref{prop:gaussconv} supplies only the convexity half for Gaussian tilts, and the concave half does not follow from the tilt in general (Remark~\ref{rem:where-gauss}). The scalar symmetric two-component Gaussian mixture is resolved in \S\ref{subsec:gauss-mixture}: for $|a|\le1$, both shape conditions hold and the verified scalar theorem gives the concrete bound. The finite-interval sharp curvature parameter $r_*(a)^2=1-a^2/\cosh(a)^2$ is proved and kernel-verified in project \texttt{babel-gaussian-mixture-optimal}, verification~145; the matrix-valued tilt problem and general multivariate Gaussian mixtures remain open. The Gaussian-mixture log-concavity threshold in arbitrary dimensions is prior work (Cule, 2009, Example~2.8); the finite-interval optimal curvature refinement and its interpolation application are the candidate new contribution.
+\item \emph{Numerics of $K$.} The constant $K(r)$ is explicit in terms of the error function, but monotonicity and log-convexity in $r$ are not proved formally.
+\end{enumerate}
+
+\appendix
+
+\section{Exact orbits at \texorpdfstring{$c=5/4$}{c=5/4}}\label{app:table}
+
+Table~\ref{tab:orbits} lists all sixteen orbits at $c=5/4$ with exact rational entries. The column $\tau$ gives the first time $n\in\{1,2,3,4\}$ with $x_n\ge2$; a dash means that no such $n$ exists. The five non-hitting paths are exactly those of weight $w\le1$; the hitting paths are the eleven of weight $w\ge2$.
+
+\begin{table}[tbp]
+\centering
+\caption{The sixteen orbits at $c=5/4$; bits in order $b_0b_1b_2b_3$, with $x_0=1$.}
+\label{tab:orbits}
+\small
+\renewcommand{\arraystretch}{0.91}
+\begin{tabular}{@{}cccccc@{}}
+\toprule
+$p=b_0b_1b_2b_3$ & $x_1$ & $x_2$ & $x_3$ & $x_4$ & $\tau$ \\
+\midrule
+$0000$ & $1$ & $1$ & $1$ & $1$ & -- \\
+$0001$ & $1$ & $1$ & $1$ & $3/2$ & -- \\
+$0010$ & $1$ & $1$ & $3/2$ & $13/8$ & -- \\
+$0011$ & $1$ & $1$ & $3/2$ & $17/8$ & $4$ \\
+$0100$ & $1$ & $3/2$ & $13/8$ & $57/32$ & -- \\
+$0101$ & $1$ & $3/2$ & $13/8$ & $73/32$ & $4$ \\
+$0110$ & $1$ & $3/2$ & $17/8$ & $77/32$ & $3$ \\
+$0111$ & $1$ & $3/2$ & $17/8$ & $93/32$ & $3$ \\
+\midrule
+$1000$ & $3/2$ & $13/8$ & $57/32$ & $253/128$ & -- \\
+$1001$ & $3/2$ & $13/8$ & $57/32$ & $317/128$ & $4$ \\
+$1010$ & $3/2$ & $13/8$ & $73/32$ & $333/128$ & $3$ \\
+$1011$ & $3/2$ & $13/8$ & $73/32$ & $397/128$ & $3$ \\
+$1100$ & $3/2$ & $17/8$ & $77/32$ & $353/128$ & $2$ \\
+$1101$ & $3/2$ & $17/8$ & $77/32$ & $417/128$ & $2$ \\
+$1110$ & $3/2$ & $17/8$ & $93/32$ & $433/128$ & $2$ \\
+$1111$ & $3/2$ & $17/8$ & $93/32$ & $497/128$ & $2$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{thebibliography}{99}
+\raggedright
+\bibitem{AndersonMoore1979} B. D. O. Anderson and J. B. Moore, \emph{Optimal Filtering}, Prentice-Hall, Englewood Cliffs, NJ, 1979.
+\bibitem{BarndorffNielsen1978} O. Barndorff-Nielsen, \emph{Information and Exponential Families in Statistical Theory}, Wiley, Chichester, 1978.
+\bibitem{BellmanAstrom1970} R. Bellman and K. J. \AA str\"om, On structural identifiability, \emph{Math. Biosci.} \textbf{7} (1970), 329--339.
+\bibitem{BoydVandenberghe2004} S. Boyd and L. Vandenberghe, \emph{Convex Optimization}, Cambridge University Press, Cambridge, 2004.
+\bibitem{Cule2009} Cule, M. (2009). PhD dissertation, University of Cambridge, Example 2.8 (Gaussian-mixture log-concavity threshold).
+\bibitem{CoverThomas2006} T. M. Cover and J. A. Thomas, \emph{Elements of Information Theory}, 2nd ed., Wiley, Hoboken, NJ, 2006.
+\bibitem{deMouraUllrich2021} L. de Moura and S. Ullrich, The Lean 4 theorem prover and programming language, in: \emph{Automated Deduction -- CADE 28}, Lecture Notes in Computer Science \textbf{12699}, Springer, Cham, 2021, pp. 625--635.
+\bibitem{DLMF} F. W. J. Olver, A. B. Olde Daalhuis, D. W. Lozier, B. I. Schneider, R. F. Boisvert, C. W. Clark, B. R. Miller, B. V. Saunders, H. S. Cohl, and M. A. McClain (eds.), \emph{NIST Digital Library of Mathematical Functions}, \url{https://dlmf.nist.gov/}, \S7.2 Error Functions.
+\bibitem{Gray2011} R. M. Gray, \emph{Entropy and Information Theory}, author-corrected first edition, June 2023 (original: Springer, New York, 1990), \url{https://ee.stanford.edu/~gray/it.pdf}.
+\bibitem{HLP1952} G. H. Hardy, J. E. Littlewood, and G. P\'olya, \emph{Inequalities}, 2nd ed., Cambridge University Press, Cambridge, 1952.
+\bibitem{HornJohnson2013} R. A. Horn and C. R. Johnson, \emph{Matrix Analysis}, 2nd ed., Cambridge University Press, Cambridge, 2013.
+\bibitem{IbragimovHas1981} I. A. Ibragimov and R. Z. Has'minskii, \emph{Statistical Estimation: Asymptotic Theory}, Springer, New York, 1981.
+\bibitem{Kalman1960} R. E. Kalman, Contributions to the theory of optimal control, \emph{Bol. Soc. Mat. Mexicana} (2) \textbf{5} (1960), 102--119.
+\bibitem{LeCam1973} L. Le Cam, Convergence of estimates under dimensionality restrictions, \emph{Ann. Statist.} \textbf{1} (1973), 38--53.
+\bibitem{LeCam1986} L. Le Cam, \emph{Asymptotic Methods in Statistical Decision Theory}, Springer, New York, 1986.
+\bibitem{mathlib2020} The mathlib Community, The Lean Mathematical Library, in: \emph{Proceedings of the 9th ACM SIGPLAN International Conference on Certified Programs and Proofs (CPP '20)}, ACM, New York, 2020, pp. 367--381.
+\bibitem{Rockafellar1970} R. T. Rockafellar, \emph{Convex Analysis}, Princeton University Press, Princeton, NJ, 1970.
+\bibitem{TrefethenEmbree2005} L. N. Trefethen and M. Embree, \emph{Spectra and Pseudospectra: The Behavior of Nonnormal Matrices and Operators}, Princeton University Press, Princeton, NJ, 2005.
+\bibitem{Tsybakov2009} A. B. Tsybakov, \emph{Introduction to Nonparametric Estimation}, Springer Series in Statistics, Springer, New York, 2009.
+\bibitem{WainwrightJordan2008} M. J. Wainwright and M. I. Jordan, Graphical models, exponential families, and variational inference, \emph{Found. Trends Mach. Learn.} \textbf{1} (2008), 1--305.
+\bibitem{Wald1950} A. Wald, \emph{Statistical Decision Functions}, Wiley, New York, 1950.
+\end{thebibliography}
+
+\end{document}

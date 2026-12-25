@@ -1,0 +1,17 @@
+{
+  "challenge_module": "Challenge",
+  "solution_module": "Main",
+  "theorem_names": [
+    "path_space_card",
+    "first_passage_L_zero",
+    "first_passage_H_eleven",
+    "probability_estimation_minimax_lower_bound",
+    "probability_estimation_minimax_attained"
+  ],
+  "permitted_axioms": [
+    "Classical.choice",
+    "Quot.sound",
+    "propext"
+  ],
+  "enable_nanoda": true
+}

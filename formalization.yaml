@@ -1,0 +1,96 @@
+version: "v0.4"
+
+project:
+  name: "BABEL: Stochastic Identification and Minimax Prediction Under Partial Observation"
+  description: >-
+    A machine-checked study of prediction under partial observation: finite
+    two-point minimax lower bounds, a four-step binary-noise model with explicit
+    first-passage counts, affine restoration from two clean observations, a
+    sharp Gaussian boundary-face interpolation inequality with constant K(r),
+    and finite-horizon information-loss identities. Companion extensions
+    formalize the symmetric two-component Gaussian-mixture shape theorem and
+    its sharp finite-interval curvature parameter r_*(a)^2 = 1 - a^2/cosh(a)^2.
+  authors: ["David Tarkenton"]
+  license: Apache-2.0
+  responsible_maintainers: ["David Tarkenton"]
+
+classification:
+  arxiv: [math.ST, math.OC]
+  msc2020: ["62C20", "62F10", "26B25"]
+
+sources:
+  - title: "Stochastic Identification and Minimax Prediction Under Partial Observation"
+    type: original-proof
+    relationship: other
+    note: >-
+      Statements developed in the Lean project and described in the
+      accompanying manuscript. Priority is unestablished.
+  - title: "The Gaussian mixture log-concavity threshold (PhD dissertation, University of Cambridge)"
+    authors: ["Madeleine Cule"]
+    location: "Example 2.8"
+    type: paper
+    relationship: background
+    note: >-
+      Prior result for the arbitrary-dimensional Gaussian-mixture log-concavity
+      threshold. The finite-interval sharp curvature refinement is not assumed;
+      no paper result is used as an axiom.
+  - title: "Convex Analysis"
+    authors: ["R. T. Rockafellar"]
+    type: book
+    relationship: background
+    note: "Background convex-analysis reference; not assumed in Lean proofs."
+
+related_formalizations: []
+
+status:
+  scope: >-
+    Five pinned targets of the primary project (verification 82; earlier
+    accepted verification 74 preserved): path-space cardinality, first-passage
+    counts at c=3/4 and c=5/4, and the two probability-estimation minimax
+    bounds. The companion Gaussian-mixture extensions under extensions/ are
+    separately verified: verification 144 proves gaussian_mixture_shape and
+    gaussian_mixture_scalar_K; verification 145 proves
+    gaussian_mixture_sharp_shape, i.e. Shape(r_*(a),f_a) for |a|<=1. The exact
+    iff/minimality characterization is analytic in the manuscript, not a
+    separate Lean theorem.
+  sorry_count: 0
+  sorry_in_definitions: 0
+  axioms: [propext, Classical.choice, Quot.sound]
+
+fidelity:
+  divergences: >-
+    The primary snapshot has five pinned targets. The manuscript also discusses
+    companion extensions and analytical corollaries; these are marked
+    separately in the paper and verification ledger. The root comparator checks
+    the five primary targets, while the extensions have their own comparator
+    configurations and verification records under extensions/.
+
+review:
+  status: agent-reviewed
+  reviewers: ["FIN (AI agent)", "adversarial paper referee (AI agent, via Proof Finder)"]
+  notes: >-
+    FIN audited the Lean proofs and manuscript; the adversarial referee audited
+    the manuscript against Challenge.lean and the Lean sources. No independent
+    human peer review is claimed.
+
+automation:
+  methods:
+    - method: agent
+      models: ["deepseek-v4.1-flash:1214", "gpt-6.2-sol-900k"]
+      framework: "Hermes Agent and Proof Finder"
+      tool_setup: >-
+        Proof Finder managed Lean proof development, six-kernel comparator
+        verification, and native Phase C manuscript authoring/refereeing;
+        additional manuscript reconciliation and companion verification were
+        performed with Hermes Agent. Complete model history is not reconstructed.
+  notes: >-
+    David Tarkenton is the human author and responsible maintainer.
+    Substantial proof writing, verification and drafting were automated.
+
+alignment:
+  statements:
+    - {source: "Theorem 1.1(i)", lean: path_space_card, module: Main, status: proved}
+    - {source: "Theorem 1.1(ii)", lean: first_passage_L_zero, module: Main, status: proved}
+    - {source: "Theorem 1.1(iii)", lean: first_passage_H_eleven, module: Main, status: proved}
+    - {source: "Theorem 1.1(iv)", lean: probability_estimation_minimax_lower_bound, module: Main, status: proved}
+    - {source: "Theorem 1.1(v)", lean: probability_estimation_minimax_attained, module: Main, status: proved}
