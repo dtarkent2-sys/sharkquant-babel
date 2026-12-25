@@ -1,4 +1,9 @@
-import Challenge
+module
+
+public import Challenge
+
+@[expose] public section
+
 
 /-- The intervention systems are not pathwise equivalent. -/
 theorem intervention_pathwise_not_equivalent :

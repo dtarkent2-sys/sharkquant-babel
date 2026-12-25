@@ -1,4 +1,9 @@
-import Challenge
+module
+
+public import Challenge
+
+@[expose] public section
+
 
 /-- Exact four-step final-state expansion. -/
 theorem final_state_expansion (coeff : ℚ) (p : NoisePath) :

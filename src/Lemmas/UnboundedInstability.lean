@@ -1,4 +1,9 @@
-import Lemmas.AffineStability
+module
+
+public import Lemmas.AffineStability
+
+@[expose] public section
+
 open Filter
 
 theorem disturbedOrbit_unbounded_of_abs_gt_one_zero_disturbance

@@ -1,10 +1,15 @@
-import Mathlib
-import Lemmas.AffineStability
-import Lemmas.AffineStabilityMax
-import Lemmas.UnboundedInstability
-import Lemmas.V8Counterexamples
-import Lemmas.V8PositiveInstability
-import Lemmas.V8Stability
+module
+
+public import Mathlib
+public import Lemmas.AffineStability
+public import Lemmas.AffineStabilityMax
+public import Lemmas.UnboundedInstability
+public import Lemmas.V8Counterexamples
+public import Lemmas.V8PositiveInstability
+public import Lemmas.V8Stability
+
+@[expose] public section
+
 
 /- Exact four-step binary-noise model and minimax probability-estimation bound. -/
 abbrev NoisePath := Fin 4 → Bool

@@ -1,4 +1,9 @@
-import Challenge
+module
+
+public import Challenge
+
+@[expose] public section
+
 
 /-- The baseline L and H systems have identical pathwise state laws. -/
 theorem baseline_process_law_equivalence (p : NoisePath) (n : ℕ) :

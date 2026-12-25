@@ -1,4 +1,9 @@
-import Challenge
+module
+
+public import Challenge
+
+@[expose] public section
+
 
 /-- The full baseline trajectory is injective on the 16 noise paths. -/
 theorem baseline_trajectory_injective :

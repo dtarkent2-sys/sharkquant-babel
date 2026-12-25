@@ -1,4 +1,9 @@
-import Mathlib
+module
+
+public import Mathlib
+
+@[expose] public section
+
 
 /-- Two distinct observation points identify both coefficients of an affine map. -/
 theorem affine_identifiable_of_two_points

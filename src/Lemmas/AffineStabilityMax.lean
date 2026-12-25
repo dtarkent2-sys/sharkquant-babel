@@ -1,4 +1,9 @@
-import Lemmas.AffineStability
+module
+
+public import Lemmas.AffineStability
+
+@[expose] public section
+
 
 theorem disturbedOrbit_abs_le_max_of_abs_lt_one
     (a b d : ℝ) (e : ℕ → ℝ) (x0 : ℝ)

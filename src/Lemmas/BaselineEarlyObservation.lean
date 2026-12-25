@@ -1,4 +1,9 @@
-import Challenge
+module
+
+public import Challenge
+
+@[expose] public section
+
 
 /-- A proper prefix of three states does not identify the noise path. -/
 theorem baseline_first_three_states_degenerate :

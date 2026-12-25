@@ -1,4 +1,9 @@
-import Challenge
+module
+
+public import Challenge
+
+@[expose] public section
+
 
 /-- Baseline L and H have the same coefficient. -/
 theorem baseline_coefficient_equality :

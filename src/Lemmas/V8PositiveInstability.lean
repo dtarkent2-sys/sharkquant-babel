@@ -1,4 +1,9 @@
-import Lemmas.V8Counterexamples
+module
+
+public import Lemmas.V8Counterexamples
+
+@[expose] public section
+
 
 theorem v8_H_positive_disturbance_unbounded :
     ∀ R, ∃ n, R < |disturbedOrbit (5/4 : ℝ) 0 (fun _ => (1/4 : ℝ)) 1 n| := by

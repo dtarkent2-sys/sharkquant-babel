@@ -1,4 +1,9 @@
-import Lemmas.AffineStability
+module
+
+public import Lemmas.AffineStability
+
+@[expose] public section
+
 
 theorem v8_L_constant_disturbance_orbit_fixed :
     ∀ n, disturbedOrbit (3/4 : ℝ) 0 (fun _ => (1/4 : ℝ)) 1 n = 1 := by

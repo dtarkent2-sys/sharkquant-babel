@@ -1,4 +1,9 @@
-import Challenge
+module
+
+public import Challenge
+
+@[expose] public section
+
 
 /-- Explicit final-state collisions at coefficients 1, 0, and -1. -/
 theorem final_state_collision_at_one :

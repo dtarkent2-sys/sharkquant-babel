@@ -1,4 +1,9 @@
-import Challenge
+module
+
+public import Challenge
+
+@[expose] public section
+
 
 /-- Exact probability of an L first passage under uniform noise paths. -/
 theorem first_passage_L_probability :

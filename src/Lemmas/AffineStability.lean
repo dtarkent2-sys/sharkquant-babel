@@ -1,4 +1,9 @@
-import Mathlib
+module
+
+public import Mathlib
+
+@[expose] public section
+
 
 noncomputable def disturbedOrbit (a b : ℝ) (e : ℕ → ℝ) (x0 : ℝ) : ℕ → ℝ
   | 0 => x0

@@ -1,4 +1,9 @@
-import Challenge
+module
+
+public import Challenge
+
+@[expose] public section
+
 
 /-- Explicit final-state collision at coefficient 0. -/
 theorem final_state_collision_at_zero :

@@ -11,7 +11,7 @@ jobs:
       repository: dtarkent2-sys/sharkquant-babel
       commit: 'f9e3d6d622cbdc8517f87f65dcc7142eda681424'
       pipeline_commit: 'e54accd4d2753bddebc7a485cad6f6ca73ec6df5'
-      request_id: babel-f9e3d6d6
+      request_id: babelf9e3d6d
       mode: full
       execution_profile: palomar-standard-v1
       options: '{"comparator_config_path":"comparator.json","authorization_relationship":"I am a responsible author or maintainer"}'

@@ -1,4 +1,9 @@
-import Mathlib
+module
+
+public import Mathlib
+
+@[expose] public section
+
 
 /- Exact four-step binary-noise model and minimax probability-estimation bound. -/
 abbrev NoisePath := Fin 4 → Bool

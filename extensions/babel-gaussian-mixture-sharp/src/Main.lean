@@ -1,4 +1,9 @@
-import Mathlib
+module
+
+public import Mathlib
+
+@[expose] public section
+
 
 /-! Scalar K(r) interpolation and optimality. -/
 noncomputable section

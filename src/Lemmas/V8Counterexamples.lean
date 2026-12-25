@@ -1,4 +1,9 @@
-import Lemmas.UnboundedInstability
+module
+
+public import Lemmas.UnboundedInstability
+
+@[expose] public section
+
 
 theorem v8_H_negative_disturbance_orbit_fixed :
     ∀ n, disturbedOrbit (5/4 : ℝ) 0 (fun _ => (-1/4 : ℝ)) 1 n = 1 := by
