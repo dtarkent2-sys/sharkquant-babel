@@ -32,3 +32,5 @@ For the extensions, run the same commands from each extension directory. The `so
 ## Scope and review
 
 The primary snapshot proves five pinned targets; companion extensions are separately verified. The manuscript distinguishes verified statements, analytic corollaries, and open problems. AI-assisted proof development, manuscript authoring, and adversarial review were used; no independent human peer review is claimed. No public upload or Palomar submission has been made without David Tarkenton's explicit authorization.
+
+See [manuscript terms](LICENSE-paper.md) for the preprint. The code license is unchanged.
