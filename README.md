@@ -2,7 +2,9 @@
 
 **David Tarkenton** · SharkQuant Research, Rheo Agora LLC · December 2026
 
-**[Read the paper (PDF, 29 pages)](paper.pdf)** · [Lean statements](Challenge.lean) · [Proofs](src/Main.lean)
+**[Read the paper (PDF, 29 pages)](paper.pdf)** · [Zenodo](https://zenodo.org/records/25646921) · [Lean statements](Challenge.lean) · [Proofs](src/Main.lean)
+
+Preprint DOI [10.5281/zenodo.25646921](https://doi.org/10.5281/zenodo.25646921)
 
 Lean 4.35.0 · Mathlib `56a005855ea17e0b0958f73ec801ae140b0a1679` · [Code license (Apache-2.0)](LICENSE)
 
