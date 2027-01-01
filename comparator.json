@@ -2,11 +2,11 @@
   "challenge_module": "Challenge",
   "solution_module": "Main",
   "theorem_names": [
-    "path_space_card",
-    "first_passage_L_zero",
-    "first_passage_H_eleven",
-    "probability_estimation_minimax_lower_bound",
-    "probability_estimation_minimax_attained"
+    "BabelHorizon.pathCov_posDef",
+    "BabelHorizon.path_minimum",
+    "BabelHorizon.hidden_direction_bound",
+    "BabelHorizon.lossless_iff",
+    "BabelHorizon.sharp_channel"
   ],
   "permitted_axioms": [
     "Classical.choice",

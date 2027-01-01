@@ -1,14 +1,18 @@
 # BABEL: Stochastic Identification and Minimax Prediction Under Partial Observation
 
-**David Tarkenton** · SharkQuant Research, Rheo Agora LLC · December 2026
+**David Tarkenton** · SharkQuant Research, Rheo Agora LLC · December 2026 · January 2027 addendum
 
-**[Read the paper (PDF, 29 pages)](paper.pdf)** · [Zenodo](https://zenodo.org/records/25646921) · [Lean statements](Challenge.lean) · [Proofs](src/Main.lean)
+**[Read the January result](HORIZON.md)** · [December preprint (PDF, 29 pages)](paper.pdf) · [Zenodo](https://zenodo.org/records/25646921) · [Lean statements](Challenge.lean) · [Proofs](src/Lemmas/Horizon.lean)
 
 Preprint DOI [10.5281/zenodo.25646921](https://doi.org/10.5281/zenodo.25646921)
 
 Lean 4.35.0 · Mathlib `56a005855ea17e0b0958f73ec801ae140b0a1679` · [Code license (Apache-2.0)](LICENSE)
 
-This repository packages the verified BABEL formalization and manuscript for Palomar preflight. The primary project has five pinned targets: path-space cardinality, first-passage counts at `c=3/4` and `c=5/4`, and the probability-estimation minimax lower bound and attainment.
+## What does a longer observation record recover?
+
+Even when the noiseless dynamics reveal a hidden state after one step, fresh noise can prevent full recovery at every finite horizon. The [January addendum](HORIZON.md) gives a lower bound on the loss of squared Mahalanobis separation for arbitrary finite dimension, transition matrix and positive definite innovation covariance. It characterizes full recovery and proves sharpness for a family of channels with arbitrary real gain. At unit gain the example retains exactly half the initial energy from time one onward.
+
+The [root comparator](comparator.json) selects H1–H5. The [December four-step model](src/Lemmas/FourStep.lean) remains available as a worked example. The PDF and its DOI refer to the December paper.
 
 ## Extensions
 
@@ -26,13 +30,14 @@ Use the pinned toolchain with Lean checker executables on `PATH` and Bubblewrap 
 ```sh
 lake exe cache get
 lake build
+lake env lean tools/check_axioms.lean
 lake comparator --paranoid
 ```
 
-For the extensions, run the same commands from each extension directory. The `sorry` bodies in `Challenge.lean` are deliberate statement placeholders; the solution modules contain no `sorry`, `admit`, `native_decide`, or invented axioms. All verified targets use only `propext`, `Classical.choice`, and `Quot.sound`.
+For the extensions, omit the root axiom probe and run the other commands from each extension directory. The `sorry` bodies in `Challenge.lean` are deliberate statement placeholders; the solution modules contain no `sorry`, `admit`, `native_decide`, or invented axioms. All verified targets use only `propext`, `Classical.choice`, and `Quot.sound`.
 
 ## Scope and review
 
-The primary snapshot proves five pinned targets; companion extensions are separately verified. The manuscript distinguishes verified statements, analytic corollaries, and open problems. AI-assisted proof development, manuscript authoring, and adversarial review were used; no independent human peer review is claimed. No public upload or Palomar submission has been made without David Tarkenton's explicit authorization.
+See [verification records](VERIFICATION.md) for the current targets and historical checks. The new results are finite-dimensional matrix statements. The Gaussian interpretation is explanatory. AI assisted with proof development, checking and drafting. No independent human review or priority is claimed.
 
 See [manuscript terms](LICENSE-paper.md) for the preprint. The code license is unchanged.

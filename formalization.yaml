@@ -1,96 +1,84 @@
 version: "v0.4"
 
 project:
-  name: "BABEL: Stochastic Identification and Minimax Prediction Under Partial Observation"
+  name: "BABEL: Sharp information loss under partial observation of linear dynamics"
   description: >-
-    A machine-checked study of prediction under partial observation: finite
-    two-point minimax lower bounds, a four-step binary-noise model with explicit
-    first-passage counts, affine restoration from two clean observations, a
-    sharp Gaussian boundary-face interpolation inequality with constant K(r),
-    and finite-horizon information-loss identities. Companion extensions
-    formalize the symmetric two-component Gaussian-mixture shape theorem and
-    its sharp finite-interval curvature parameter r_*(a)^2 = 1 - a^2/cosh(a)^2.
+    How much of an initial shift can a scalar output path recover when fresh
+    noise enters at every step? For any real transition matrix A, positive
+    definite innovation covariance Q, nonzero sensor c and finite horizon,
+    we bound the loss of squared Mahalanobis separation for a shift d from
+    below by (vᵀ Q⁻¹ d)² / (vᵀ Q⁻¹ v + (Av)ᵀ Q⁻¹ Av) for each nonzero
+    v orthogonal to c. The certificate uses only the first two innovations
+    and stays valid as the horizon grows. Full recovery occurs exactly when
+    Q⁻¹ d is proportional to c. With identity covariance, orthonormal c and v,
+    Av = b c and Aᵀc = b v, the retained energy for d = v is exactly
+    b²/(1+b²) at every horizon containing time one, attaining the bound.
+    The proof constructs a minimum-energy representation of any output path.
   authors: ["David Tarkenton"]
   license: Apache-2.0
   responsible_maintainers: ["David Tarkenton"]
 
 classification:
-  arxiv: [math.ST, math.OC]
-  msc2020: ["62C20", "62F10", "26B25"]
+  arxiv: [math.ST, math.OC, cs.IT]
+  msc2020: ["62B10", "93B07", "93E10"]
 
 sources:
   - title: "Stochastic Identification and Minimax Prediction Under Partial Observation"
-    type: original-proof
-    relationship: other
-    note: >-
-      Statements developed in the Lean project and described in the
-      accompanying manuscript. Priority is unestablished.
-  - title: "The Gaussian mixture log-concavity threshold (PhD dissertation, University of Cambridge)"
-    authors: ["Madeleine Cule"]
-    location: "Example 2.8"
+    authors: ["David Tarkenton"]
     type: paper
-    relationship: background
+    id: "https://doi.org/10.5281/zenodo.25646921"
+    relationship: adapts
+    location: "Section 7, Finite-horizon information bounds, especially the path covariance and path information bound"
     note: >-
-      Prior result for the arbitrary-dimensional Gaussian-mixture log-concavity
-      threshold. The finite-interval sharp curvature refinement is not assumed;
-      no paper result is used as an axiom.
-  - title: "Convex Analysis"
-    authors: ["R. T. Rockafellar"]
-    type: book
-    relationship: background
-    note: "Background convex-analysis reference; not assumed in Lean proofs."
+      We adapt the response matrices, covariance definition and positive
+      definiteness proof from the BABEL horizon development. The preprint
+      takes d = Aδ and proves nonincrease. The January addendum treats d
+      independently and derives a uniform positive loss certificate, an exact
+      sensor criterion and a family attaining the certificate. Priority is
+      unestablished.
 
-related_formalizations: []
+related_formalizations:
+  - id: "BABEL babel-horizon, Lemmas/BabelHorizon.lean"
+    relationship: "Adapts the author's earlier Lean workspace described in Section 7 of the preprint."
+    note: "The covariance proof and definitions are ported here to the Lean module system."
 
 status:
   scope: >-
-    Five pinned targets of the primary project (verification 82; earlier
-    accepted verification 74 preserved): path-space cardinality, first-passage
-    counts at c=3/4 and c=5/4, and the two probability-estimation minimax
-    bounds. The companion Gaussian-mixture extensions under extensions/ are
-    separately verified: verification 144 proves gaussian_mixture_shape and
-    gaussian_mixture_scalar_K; verification 145 proves
-    gaussian_mixture_sharp_shape, i.e. Shape(r_*(a),f_a) for |a|<=1. The exact
-    iff/minimality characterization is analytic in the manuscript, not a
-    separate Lean theorem.
+    The five selected theorems are H1 through H5 in HORIZON.md. The root
+    comparator covers the entire argument including attainment.
   sorry_count: 0
   sorry_in_definitions: 0
   axioms: [propext, Classical.choice, Quot.sound]
 
 fidelity:
   divergences: >-
-    The primary snapshot has five pinned targets. The manuscript also discusses
-    companion extensions and analytical corollaries; these are marked
-    separately in the paper and verification ledger. The root comparator checks
-    the five primary targets, while the extensions have their own comparator
-    configurations and verification records under extensions/.
+    The formal results concern finite-dimensional real matrices. The Gaussian
+    relative entropy interpretation is explanatory. No probability measures,
+    infinite paths or claim of priority enter the Lean statements. The December
+    paper remains a historical source and HORIZON.md states the revised results.
 
 review:
-  status: agent-reviewed
-  reviewers: ["FIN (AI agent)", "adversarial paper referee (AI agent, via Proof Finder)"]
+  status: "authoring-agent self-check"
   notes: >-
-    FIN audited the Lean proofs and manuscript; the adversarial referee audited
-    the manuscript against Challenge.lean and the Lean sources. No independent
-    human peer review is claimed.
+    The earlier FIN and Proof Finder reviews concerned the December work.
+    The January extension has no independent human or agent review claimed.
 
 automation:
   methods:
     - method: agent
       models: ["deepseek-v4.1-flash:1214", "gpt-6.2-sol-900k"]
       framework: "Hermes Agent and Proof Finder"
-      tool_setup: >-
-        Proof Finder managed Lean proof development, six-kernel comparator
-        verification, and native Phase C manuscript authoring/refereeing;
-        additional manuscript reconciliation and companion verification were
-        performed with Hermes Agent. Complete model history is not reconstructed.
-  notes: >-
-    David Tarkenton is the human author and responsible maintainer.
-    Substantial proof writing, verification and drafting were automated.
+      tool_setup: "Earlier BABEL development, manuscript and proof checks. Complete model history is unavailable."
+    - method: agent
+      models: ["GPT-6"]
+      framework: "OpenAI Codex"
+      tool_setup: "Ported the covariance argument, developed the remaining proofs, drafted HORIZON.md and ran local Lean checks."
+  notes: "David Tarkenton is the responsible maintainer. Proof writing and drafting were substantially automated."
 
 alignment:
   statements:
-    - {source: "Theorem 1.1(i)", lean: path_space_card, module: Main, status: proved}
-    - {source: "Theorem 1.1(ii)", lean: first_passage_L_zero, module: Main, status: proved}
-    - {source: "Theorem 1.1(iii)", lean: first_passage_H_eleven, module: Main, status: proved}
-    - {source: "Theorem 1.1(iv)", lean: probability_estimation_minimax_lower_bound, module: Main, status: proved}
-    - {source: "Theorem 1.1(v)", lean: probability_estimation_minimax_attained, module: Main, status: proved}
+    - {source: "HORIZON.md H1", lean: BabelHorizon.pathCov_posDef, module: Main, status: proved}
+    - {source: "HORIZON.md H2", lean: BabelHorizon.path_minimum, module: Main, status: proved}
+    - {source: "HORIZON.md H3", lean: BabelHorizon.hidden_direction_bound, module: Main, status: proved}
+    - {source: "HORIZON.md H4", lean: BabelHorizon.lossless_iff, module: Main, status: proved}
+    - {source: "HORIZON.md H5", lean: BabelHorizon.sharp_channel, module: Main, status: proved}

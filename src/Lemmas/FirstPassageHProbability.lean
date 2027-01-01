@@ -1,6 +1,6 @@
 module
 
-public import Challenge
+public import Lemmas.FourStep
 
 @[expose] public section
 
