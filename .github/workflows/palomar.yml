@@ -6,12 +6,12 @@ permissions:
   contents: read
 jobs:
   palomar-preflight:
-    uses: PalomarRegistry/PalomarSubmission/.github/workflows/submission.yml@e54accd4d2753bddebc7a485cad6f6ca73ec6df5
+    uses: PalomarRegistry/PalomarSubmission/.github/workflows/submission.yml@e6254aed82dfc3bace3b4a7109c2c29a1cca56e8
     with:
       repository: dtarkent2-sys/sharkquant-babel
-      commit: 'c9ee0c34608b846ada58d499e414161f19302a04'
-      pipeline_commit: 'e54accd4d2753bddebc7a485cad6f6ca73ec6df5'
-      request_id: babelc9ee0c3
+      commit: 'ec559986220521d1cb9b223d3c1e5cae1fd5d202'
+      pipeline_commit: 'e6254aed82dfc3bace3b4a7109c2c29a1cca56e8'
+      request_id: babelec55998
       mode: full
       execution_profile: palomar-standard-v1
       options: '{"comparator_config_path":"comparator.json","authorization_relationship":"I am a responsible author or maintainer"}'
